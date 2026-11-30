@@ -16,6 +16,7 @@
     "express": "^4.22.3",
     "ffmpeg-static": "^5.2.0",
     "ffprobe-static": "^3.1.0",
+    "heic-decode": "^2.1.0",
     "multer": "^2.5.0",
     "proxy-addr": "^2.0.8",
     "qrcode": "^1.5.4",

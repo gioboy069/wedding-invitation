@@ -2098,7 +2098,7 @@ const guestUpload = multer({
   limits: { fileSize: 40 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     if (guestMediaAllowed(file)) cb(null, true);
-    else cb(new Error("Only photo (JPEG/PNG/WebP/GIF/HEIC) or short video (MP4/WebM/MOV) uploads are allowed"));
+    else cb(new Error("Only photo (JPEG/PNG/WebP/GIF/HEIF) or short video (MP4/WebM/MOV) uploads are allowed"));
   },
 });
 
@@ -2319,7 +2319,7 @@ app.post("/api/guest-album", (req, res, next) => {
     });
   } catch (err) {
     removeUpload(req.file);
-    if (err.code === "too_long") return res.status(400).json({ error: err.message });
+    if (err.code === "too_long" || err.code === "heif") return res.status(400).json({ error: err.message });
     console.error("Guest Drive upload failed:", err.detail || err.message);
     res.status(502).json({ error: "That moment could not be saved to Google Drive. Try again in a moment." });
   }
