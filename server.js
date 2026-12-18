@@ -609,6 +609,58 @@ app.use("/admin", express.static(join(ROOT, "admin"), {
   etag: true,
 }));
 
+const LINK_PREVIEW_BOT = /facebookexternalhit|facebot|twitterbot|whatsapp|telegrambot|slackbot|linkedinbot|discordbot|pinterest|embedly|skypeuripreview|vkshare|ia_archiver/i;
+
+function invitationPreviewOrigin(req) {
+  const base = publicBaseUrl(req);
+  let host = "";
+  try { host = new URL(base).hostname; } catch { host = ""; }
+  if (!host || host === "localhost" || host === "127.0.0.1" || host.endsWith(".local")) {
+    return "https://wedding-invitation-gomez-2027.onrender.com";
+  }
+  return base.replace(/\/$/, "");
+}
+
+// Messenger and Facebook keep the first look at a link. A short page
+// with a plain JPEG is what their crawler can read while the invitation is awake.
+app.get(["/", "/index.html"], (req, res, next) => {
+  if (!LINK_PREVIEW_BOT.test(String(req.get("user-agent") || ""))) return next();
+  const origin = invitationPreviewOrigin(req);
+  const image = `${origin}/img/og-card.jpg`;
+  const page = `${origin}/`;
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=300");
+  res.send(`<!DOCTYPE html>
+<html lang="en" prefix="og: https://ogp.me/ns#">
+<head>
+<meta charset="utf-8" />
+<title>Gio Anthony &amp; Augiela Shane</title>
+<meta name="description" content="You're invited to celebrate the wedding of Gio Anthony and Augiela Shane — February 18, 2027 in San Luis, Tarlac City." />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Gio Anthony &amp; Augiela Shane" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:title" content="Gio Anthony &amp; Augiela Shane" />
+<meta property="og:description" content="February 18, 2027 · San Luis, Tarlac City" />
+<meta property="og:url" content="${page}" />
+<meta property="og:image" content="${image}" />
+<meta property="og:image:secure_url" content="${image}" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Gio Anthony and Augiela Shane, February 18, 2027, San Luis, Tarlac City" />
+<link rel="image_src" href="${image}" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Gio Anthony &amp; Augiela Shane" />
+<meta name="twitter:description" content="February 18, 2027 · San Luis, Tarlac City" />
+<meta name="twitter:image" content="${image}" />
+</head>
+<body>
+<img src="${image}" alt="Gio Anthony and Augiela Shane, February 18, 2027, San Luis, Tarlac City" width="1200" height="630" />
+<p>Gio Anthony and Augiela Shane. February 18, 2027. San Luis, Tarlac City.</p>
+</body>
+</html>`);
+});
+
 app.use(express.static(ROOT, {
   index: "index.html",
   extensions: ["html"],
