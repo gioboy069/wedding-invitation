@@ -485,8 +485,21 @@ const spreadsheetUpload = multer({
 
 const app = express();
 app.set("trust proxy", 1);
+// Messenger’s crawler asks for gzip. Brotli is a newer encoding it does not read.
+app.use((req, _res, next) => {
+  const accept = req.headers["accept-encoding"];
+  if (typeof accept === "string" && /\bbr\b/i.test(accept)) {
+    const nextAccept = accept
+      .split(",")
+      .map((part) => part.trim())
+      .filter((part) => part && !/^br\b/i.test(part))
+      .join(", ");
+    req.headers["accept-encoding"] = nextAccept || "gzip";
+  }
+  next();
+});
 app.use(compression({
-  threshold: 2048,
+  threshold: 0,
   filter(req, res) {
     if (req.path === "/api/live/stream") return false;
     const type = String(res.getHeader("Content-Type") || "");
@@ -621,13 +634,12 @@ function invitationPreviewOrigin(req) {
   return base.replace(/\/$/, "");
 }
 
-// Messenger and Facebook keep the first look at a link. A short page
-// with a plain JPEG is what their crawler can read while the invitation is awake.
-app.get(["/", "/index.html"], (req, res, next) => {
-  if (!LINK_PREVIEW_BOT.test(String(req.get("user-agent") || ""))) return next();
+function sendInvitationCard(req, res, pagePath) {
   const origin = invitationPreviewOrigin(req);
   const image = `${origin}/img/og-card.jpg`;
-  const page = `${origin}/`;
+  const icon = `${origin}/img/envelope/gold-wax-seal.png`;
+  const page = `${origin}${pagePath}`;
+  const description = "You are invited to celebrate the wedding of Gio Anthony and Augiela Shane on February 18, 2027 in San Luis, Tarlac City.";
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=300");
   res.send(`<!DOCTYPE html>
@@ -635,12 +647,12 @@ app.get(["/", "/index.html"], (req, res, next) => {
 <head>
 <meta charset="utf-8" />
 <title>Gio Anthony &amp; Augiela Shane</title>
-<meta name="description" content="You're invited to celebrate the wedding of Gio Anthony and Augiela Shane — February 18, 2027 in San Luis, Tarlac City." />
+<meta name="description" content="${description}" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Gio Anthony &amp; Augiela Shane" />
 <meta property="og:locale" content="en_US" />
 <meta property="og:title" content="Gio Anthony &amp; Augiela Shane" />
-<meta property="og:description" content="February 18, 2027 · San Luis, Tarlac City" />
+<meta property="og:description" content="${description}" />
 <meta property="og:url" content="${page}" />
 <meta property="og:image" content="${image}" />
 <meta property="og:image:secure_url" content="${image}" />
@@ -648,17 +660,35 @@ app.get(["/", "/index.html"], (req, res, next) => {
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="Gio Anthony and Augiela Shane, February 18, 2027, San Luis, Tarlac City" />
+<link rel="canonical" href="${page}" />
+<link rel="icon" href="${icon}" type="image/png" />
 <link rel="image_src" href="${image}" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Gio Anthony &amp; Augiela Shane" />
-<meta name="twitter:description" content="February 18, 2027 · San Luis, Tarlac City" />
+<meta name="twitter:description" content="${description}" />
 <meta name="twitter:image" content="${image}" />
 </head>
 <body>
 <img src="${image}" alt="Gio Anthony and Augiela Shane, February 18, 2027, San Luis, Tarlac City" width="1200" height="630" />
 <p>Gio Anthony and Augiela Shane. February 18, 2027. San Luis, Tarlac City.</p>
+<p><a href="/">Open the invitation</a></p>
 </body>
 </html>`);
+}
+
+// A new address. Messenger keeps the blank card it saved for the homepage.
+app.get(["/invite", "/invite/"], (req, res) => {
+  if (LINK_PREVIEW_BOT.test(String(req.get("user-agent") || ""))) {
+    sendInvitationCard(req, res, "/invite");
+    return;
+  }
+  res.setHeader("Cache-Control", "public, max-age=60");
+  res.sendFile(join(ROOT, "index.html"));
+});
+
+app.get(["/", "/index.html"], (req, res, next) => {
+  if (!LINK_PREVIEW_BOT.test(String(req.get("user-agent") || ""))) return next();
+  sendInvitationCard(req, res, "/");
 });
 
 app.use(express.static(ROOT, {
