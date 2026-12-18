@@ -1366,8 +1366,8 @@
       touch-action: none;
     }
 
-    .reel-stage.reel-next { animation: reelNext 0.42s ease; }
-    .reel-stage.reel-prev { animation: reelPrev 0.42s ease; }
+    .reel-stage.reel-next { animation: reelNext 0.16s ease; }
+    .reel-stage.reel-prev { animation: reelPrev 0.16s ease; }
     .album-reel .reel-stage.reel-next { animation: albumReelNext 0.16s ease; }
     .album-reel .reel-stage.reel-prev { animation: albumReelPrev 0.16s ease; }
 
@@ -1382,13 +1382,13 @@
     }
 
     @keyframes reelNext {
-      from { opacity: 0.15; transform: translateX(7%); }
-      to { opacity: 1; transform: none; }
+      from { transform: translateX(4%); }
+      to { transform: none; }
     }
 
     @keyframes reelPrev {
-      from { opacity: 0.15; transform: translateX(-7%); }
-      to { opacity: 1; transform: none; }
+      from { transform: translateX(-4%); }
+      to { transform: none; }
     }
 
     .lightbox img,
@@ -1413,7 +1413,7 @@
       position: absolute;
       left: 6%;
       right: 6%;
-      bottom: 0.7rem;
+      top: 0.7rem;
       height: 3px;
       border-radius: 99px;
       background: rgba(13, 43, 69, 0.45);
@@ -2509,6 +2509,8 @@
       pointer-events: none !important;
     }
     .album-reel .reel-bar {
+      top: auto;
+      bottom: 0.7rem;
       pointer-events: auto;
       height: 2.4rem;
       background: transparent;
@@ -6711,6 +6713,7 @@
         advancedAt: 0,
         ignoreMedia: false,
         forceTimer: false,
+        ready: new Map(),
         pinching: false,
         lastTap: 0,
         tapTimer: 0,
@@ -6856,9 +6859,25 @@
           reel.zoom = next;
           clampReelPan();
           if (!reel.paused) setReelPaused(true);
+          if (next > 1.2) upgradeReelPhoto();
         }
         applyReelTransform(!!reel.pinching);
         updateReelChrome();
+      }
+
+      function upgradeReelPhoto() {
+        var item = homeGalleryItems[galleryLightboxIndex];
+        var img = document.getElementById("galleryLightboxImg");
+        if (!item || !img || img.hidden || isGalleryVideo(item)) return;
+        var full = String(item.src || "");
+        var preview = reelPhotoUrl(item);
+        if (!full || full === preview || img.getAttribute("src") === full) return;
+        var shownAt = galleryLightboxIndex;
+        var loader = new Image();
+        loader.onload = function () {
+          if (galleryLightboxIndex === shownAt && !img.hidden) img.src = full;
+        };
+        loader.src = full;
       }
 
       function setReelPaused(paused) {
@@ -6884,6 +6903,53 @@
         if (reel.raf) return;
         reel.started = performance.now();
         reel.raf = requestAnimationFrame(reelLoop);
+      }
+
+      function reelPhotoUrl(item) {
+        if (!item || isGalleryVideo(item)) return "";
+        return fastSrc(item.src || "", 1400) || String(item.src || "");
+      }
+
+      function warmReelPhoto(item) {
+        var url = reelPhotoUrl(item);
+        if (!url) return null;
+        var cached = reel.ready.get(url);
+        if (cached) return cached;
+        var loader = new Image();
+        loader.decoding = "async";
+        reel.ready.set(url, loader);
+        if (reel.ready.size > 16) {
+          var oldest = reel.ready.keys().next().value;
+          reel.ready.delete(oldest);
+        }
+        loader.src = url;
+        return loader;
+      }
+
+      function warmReelNeighbors() {
+        var total = homeGalleryItems.length;
+        if (total < 2) return;
+        warmReelPhoto(homeGalleryItems[(galleryLightboxIndex + 1) % total]);
+        warmReelPhoto(homeGalleryItems[(galleryLightboxIndex + 2) % total]);
+        warmReelPhoto(homeGalleryItems[(galleryLightboxIndex - 1 + total) % total]);
+      }
+
+      function showReelPhoto(img, item) {
+        var url = reelPhotoUrl(item);
+        var cached = warmReelPhoto(item);
+        img.alt = item.alt || item.caption || "";
+        img.hidden = false;
+        if (cached && cached.complete && cached.naturalWidth) {
+          img.src = url;
+          return;
+        }
+        if (cached && !cached.complete) {
+          var shownAt = galleryLightboxIndex;
+          cached.addEventListener("load", function () {
+            if (galleryLightboxIndex === shownAt && !img.hidden) img.src = url;
+          }, { once: true });
+        }
+        img.src = url;
       }
 
       function playReelMotion(dir) {
@@ -6964,19 +7030,8 @@
           video.src = galleryMediaSrc(item);
         } else {
           releaseGalleryVideo(video);
-          img.hidden = false;
-          img.alt = item.alt || item.caption || "";
-          var full = item.src || "";
-          var preview = fastSrc(full, 1400);
-          img.src = preview;
-          if (preview !== full) {
-            var shownAt = galleryLightboxIndex;
-            var loader = new Image();
-            loader.onload = function () {
-              if (galleryLightboxIndex === shownAt && !img.hidden) img.src = full;
-            };
-            loader.src = full;
-          }
+          showReelPhoto(img, item);
+          warmReelNeighbors();
         }
         if (caption) caption.textContent = "";
         lightbox.hidden = false;
