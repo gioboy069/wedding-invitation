@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node server.js",
     "start": "MALLOC_ARENA_MAX=2 UV_THREADPOOL_SIZE=2 node --max-old-space-size=192 server.js",
-    "test": "node --test test/guest-names.test.js"
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "body-parser": "^1.20.9",

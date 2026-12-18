@@ -149,6 +149,13 @@
     }
 
     .sidebar {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      z-index: 20;
+      height: 100vh;
+      height: 100dvh;
+      overflow: auto;
       background: var(--sea-deep);
       color: var(--bg);
       padding: 1.75rem 1.25rem;
@@ -214,6 +221,7 @@
     .sidebar-footer button:hover { color: var(--bg); }
 
     .main {
+      min-height: 100vh;
       padding: 2rem;
       overflow-x: auto;
     }
@@ -350,6 +358,23 @@
 
     .toast.show { opacity: 1; transform: translateY(0); }
     .toast.error { background: var(--danger); }
+
+    .drive-alert {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin: 0 0 1.25rem;
+      padding: 0.9rem 1rem;
+      background: var(--danger);
+      color: #fff;
+      line-height: 1.45;
+    }
+
+    .drive-alert[hidden] { display: none; }
+    .drive-alert p { margin: 0; }
+    .drive-alert .btn { background: #fff; color: var(--sea-deep); white-space: nowrap; }
 
     .error-msg {
       color: var(--danger);
@@ -996,8 +1021,11 @@
       .shell { grid-template-columns: 1fr; }
       .sidebar {
         position: fixed;
-        inset: 0 auto 0 0;
+        top: 0;
+        left: 0;
         width: 240px;
+        height: 100vh;
+        height: 100dvh;
         transform: translateX(-100%);
         transition: transform 0.3s;
         z-index: 40;
@@ -1071,6 +1099,10 @@
     </aside>
 
     <main class="main">
+      <div id="driveAlert" class="drive-alert" hidden>
+        <p id="driveAlertText"></p>
+        <button type="button" class="btn" id="driveAlertOpen">Open Guest album</button>
+      </div>
       <!-- Overview -->
       <section class="panel active" id="panel-overview">
         <h2>Overview</h2>
@@ -1464,6 +1496,23 @@
             <label for="urlCaption">Caption</label>
             <input type="text" id="urlCaption" placeholder="Golden hour in the vineyard" />
             <button type="submit" class="btn btn-primary">Add from URL</button>
+          </form>
+        </div>
+
+        <div class="card" style="margin-bottom:1.25rem">
+          <h3>Import a folder</h3>
+          <p class="lead">Bring in every photo and short video from a Google Drive folder, or from a folder on this computer. Files inside a folder within that folder are not included.</p>
+          <form id="driveFolderForm">
+            <label for="driveFolderUrl">Google Drive folder link</label>
+            <input type="url" id="driveFolderUrl" placeholder="https://drive.google.com/drive/folders/xxxxx" required />
+            <p class="lead">The folder must be in the Google account connected under Guest album. If nothing comes in, choose Connect again there and allow reading Drive folders.</p>
+            <button type="submit" class="btn btn-primary" id="driveFolderSubmit">Import Drive folder</button>
+          </form>
+          <form id="localFolderForm" style="margin-top:1.25rem">
+            <label for="localFolder">Folder on this computer</label>
+            <input type="file" id="localFolder" webkitdirectory directory multiple required />
+            <p class="lead" id="localFolderProgress">Up to 40 photos or videos at a time. These files live on the site and can disappear when Render restarts, so a Drive folder is the one to keep.</p>
+            <button type="submit" class="btn btn-ghost" id="localFolderSubmit">Import computer folder</button>
           </form>
         </div>
 
@@ -2894,6 +2943,77 @@
         }
       });
 
+      document.getElementById("driveFolderForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const button = document.getElementById("driveFolderSubmit");
+        button.disabled = true;
+        try {
+          const result = await api("/api/admin/gallery/folder", {
+            method: "POST",
+            body: JSON.stringify({ url: document.getElementById("driveFolderUrl").value }),
+          });
+          document.getElementById("driveFolderForm").reset();
+          gallery = await api("/api/gallery");
+          renderGalleryAdmin();
+          const added = Number(result.added || 0);
+          const skipped = Number(result.skipped || 0);
+          toast(added
+            ? `Imported ${added} from the Drive folder${skipped ? `. ${skipped} were already in the gallery.` : "."}`
+            : "Those photos are already in the Prenup Gallery.");
+        } catch (ex) {
+          toast(ex.message, true);
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      document.getElementById("localFolderForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const input = document.getElementById("localFolder");
+        const progress = document.getElementById("localFolderProgress");
+        const button = document.getElementById("localFolderSubmit");
+        const chosen = Array.from(input.files || []);
+        const allowed = /\.(jpe?g|png|webp|gif|heic|heif|mp4|webm|mov)$/i;
+        const files = chosen.filter((file) => allowed.test(file.name) && file.size <= 40 * 1024 * 1024);
+        const tooBig = chosen.filter((file) => allowed.test(file.name) && file.size > 40 * 1024 * 1024).length;
+        const batch = files.slice(0, 40);
+        const leftOut = files.length - batch.length;
+        if (!batch.length) {
+          toast("That folder has no photo or video this site can use.", true);
+          return;
+        }
+        button.disabled = true;
+        let done = 0;
+        let failed = 0;
+        try {
+          for (const file of batch) {
+            progress.textContent = `Importing ${done + 1} of ${batch.length}…`;
+            const fd = new FormData();
+            fd.append("photo", file);
+            const caption = file.name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim();
+            fd.append("caption", caption);
+            try {
+              await api("/api/admin/gallery", { method: "POST", body: fd });
+              done += 1;
+            } catch {
+              failed += 1;
+            }
+          }
+          input.value = "";
+          gallery = await api("/api/gallery");
+          renderGalleryAdmin();
+          const extra = [
+            failed ? `${failed} could not be saved` : "",
+            tooBig ? `${tooBig} were over 40 MB` : "",
+            leftOut ? `${leftOut} were left for a later import` : "",
+          ].filter(Boolean);
+          toast(`Imported ${done} from this computer${extra.length ? `. ${extra.join(". ")}.` : "."}`);
+        } finally {
+          button.disabled = false;
+          progress.textContent = "Up to 40 photos or videos at a time. These files live on the site and can disappear when Render restarts, so a Drive folder is the one to keep.";
+        }
+      });
+
       document.getElementById("uploadForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         const file = document.getElementById("photoFile").files[0];
@@ -3694,12 +3814,31 @@
         const safetyNote = document.getElementById("restartSafetyNote");
         const restartKey = document.getElementById("restartKey");
         if (safety) safety.hidden = !status.connected;
-        if (restartKey) restartKey.value = status.connected && !status.restartReady ? (status.restartKey || "") : "";
+        if (restartKey) restartKey.value = status.restartKey || "";
         if (safetyNote) {
-          safetyNote.textContent = status.restartReady
-            ? "Restart safety is on. If this server restarts, RSVPs and the rest of the saved site load back from Google Drive."
-            : "A restart clears this server’s disk. Copy the restart key into Render as GOOGLE_REFRESH_TOKEN. The next start then brings the RSVPs back from Google Drive.";
+          safetyNote.textContent = status.authError
+            ? status.authError
+            : status.restartKey
+              ? "This server’s Google connection is not the key saved in Render. Copy the restart key below and replace GOOGLE_REFRESH_TOKEN before the next deploy."
+              : status.restartReady
+                ? "Restart safety is on. A deploy can load the RSVPs and the guest album back from Google Drive."
+                : "A restart clears this server’s disk. Connect Google Drive, then copy the restart key into Render as GOOGLE_REFRESH_TOKEN.";
         }
+        if (status.authError) showDriveAlert(status.authError);
+        else if (status.connected && status.restartKey) showDriveAlert("Copy the restart key in Guest album into Render as GOOGLE_REFRESH_TOKEN before the next deploy. Until you do, every deploy loses the Google connection.");
+      }
+
+      function showDriveAlert(message) {
+        const alert = document.getElementById("driveAlert");
+        const text = document.getElementById("driveAlertText");
+        if (!alert || !text) return;
+        if (!message) {
+          alert.hidden = true;
+          text.textContent = "";
+          return;
+        }
+        text.textContent = message;
+        alert.hidden = false;
       }
 
       async function loadGuestAlbum() {
@@ -3709,8 +3848,11 @@
         if (stat) stat.textContent = String(guestAlbum.length);
         renderGuestAlbumAdmin();
         renderAlbumLookExamples();
-        if (data.drive?.error) toast(data.drive.error, true);
-        else if (data.drive?.added) toast(`Brought in ${data.drive.added} from Google Drive.`);
+        if (data.drive?.error) {
+          showDriveAlert(data.drive.error);
+          toast(data.drive.error, true);
+        } else if (data.drive?.added) toast(`Brought in ${data.drive.added} from Google Drive.`);
+        else showDriveAlert("");
       }
 
       async function loadAll() {
@@ -3725,6 +3867,8 @@
         try { await loadGuestAlbum(); } catch (ex) { toast(ex.message, true); }
         try { await loadDriveStatus(); } catch (ex) { toast(ex.message, true); }
       }
+
+      document.getElementById("driveAlertOpen")?.addEventListener("click", () => switchPanel("album"));
 
       document.getElementById("copyRestartKey")?.addEventListener("click", async () => {
         const input = document.getElementById("restartKey");

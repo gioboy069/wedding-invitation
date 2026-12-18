@@ -10,7 +10,7 @@ import { tmpdir } from "os";
 import { join, dirname, extname, basename, resolve } from "path";
 import { fileURLToPath } from "url";
 import QRCode from "qrcode";
-import { createDriveAlbum } from "./lib/drive-album.js";
+import { createDriveAlbum, driveFolderId } from "./lib/drive-album.js";
 import {
   normalizeGuestName,
   trimNamePart,
@@ -283,6 +283,7 @@ function readBackupBundle() {
     guests: readJson("guests.json", []),
     rsvps: readJson("rsvps.json", []),
     guestAlbum: readJson("guest-album.json", { posts: [] }),
+    drive: driveAlbum.folders(),
   };
 }
 
@@ -370,7 +371,8 @@ const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
   filename: (_req, file, cb) => {
     const ext = extname(file.originalname).toLowerCase() || ".jpg";
-    const safe = [".jpg", ".jpeg", ".png", ".webp", ".gif"].includes(ext) ? ext : ".jpg";
+    const allowed = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif", ".mp4", ".mov", ".webm"];
+    const safe = allowed.includes(ext) ? ext : ".jpg";
     cb(null, `photo-${Date.now()}-${randomBytes(4).toString("hex")}${safe}`);
   },
 });
@@ -422,8 +424,8 @@ const galleryUpload = multer({
   storage,
   limits: { fileSize: 40 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (IMAGE_MIME.test(file.mimetype) || VIDEO_MIME.test(file.mimetype)) cb(null, true);
-    else cb(new Error("Only photo (JPEG/PNG/WebP/GIF) or short video (MP4/WebM/MOV) uploads are allowed"));
+    if (guestMediaAllowed(file)) cb(null, true);
+    else cb(new Error("Only photo (JPEG/PNG/WebP/GIF/HEIC) or short video (MP4/WebM/MOV) uploads are allowed"));
   },
 });
 
@@ -1872,6 +1874,7 @@ app.post("/api/admin/gallery", requireAdmin, (req, res, next) => {
   galleryUpload.single("photo")(req, res, (err) => (err ? rejectUpload(err, res) : next()));
 }, async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "Photo or video file is required" });
+  normalizeGuestMime(req.file);
   try {
     await prepareUpload(req.file);
   } catch (err) {
@@ -1917,6 +1920,71 @@ app.post("/api/admin/gallery/url", requireAdmin, (req, res) => {
   gallery.unshift(item);
   writeJson("gallery.json", gallery);
   res.status(201).json(item);
+});
+
+function folderImportError(err) {
+  const text = `${err?.status || ""} ${err?.detail || ""} ${err?.message || ""}`.toLowerCase();
+  if (/invalid_grant|invalid_client|unauthorized|insufficient|permission|scope|401|403/.test(text)) {
+    return "Google Drive could not open that folder. In Guest album, choose Connect again and allow reading your Drive folders, then paste the folder link once more.";
+  }
+  const detail = String(err?.detail || err?.message || "").replace(/\s+/g, " ").trim().slice(0, 180);
+  return detail || "That Google Drive folder could not be imported.";
+}
+
+app.post("/api/admin/gallery/folder", requireAdmin, async (req, res) => {
+  const raw = String(req.body?.url || "").trim();
+  if (extractDriveFileId(raw)) {
+    return res.status(400).json({ error: "That link is one file. Paste a Google Drive folder link, or use Add from URL." });
+  }
+  const folderId = driveFolderId(raw);
+  if (!folderId) {
+    return res.status(400).json({ error: "Paste a Google Drive folder link. It looks like drive.google.com/drive/folders/…" });
+  }
+  if (!driveAlbum.connected()) {
+    return res.status(400).json({ error: "Connect Google Drive in Guest album first. Then paste the folder link again." });
+  }
+  try {
+    const files = await driveAlbum.listFolder(folderId);
+    const media = files.filter((file) => guestMediaKind(file));
+    if (!media.length) {
+      const error = files.length
+        ? "That folder has files, but none are JPEG, PNG, WebP, GIF, or a short MP4, WebM, or MOV. Import the folder from this computer if the photos are HEIC."
+        : "That folder looks empty to the connected Google account. In Guest album, choose Connect again and allow reading Drive folders, then paste the link once more.";
+      return res.status(404).json({ error });
+    }
+    const gallery = readJson("gallery.json", []);
+    const existing = new Set(gallery.map((item) => String(item.src || "")));
+    let added = 0;
+    let skipped = 0;
+    for (const file of media) {
+      if (added >= 400) {
+        skipped += 1;
+        continue;
+      }
+      const kind = guestMediaKind(file);
+      const src = `/api/media/drive/${file.id}${kind === "video" ? "?type=video" : ""}`;
+      if (existing.has(src)) {
+        skipped += 1;
+        continue;
+      }
+      const label = String(file.name || "").replace(/\.[a-z0-9]+$/i, "").trim();
+      gallery.unshift({
+        id: `g_${file.id}`,
+        src,
+        type: kind,
+        caption: clipText(label, 80),
+        alt: clipText(label, 80) || (kind === "video" ? "Prenup video" : "Prenup photo"),
+        source: "drive-folder",
+      });
+      existing.add(src);
+      added += 1;
+    }
+    if (added) writeJson("gallery.json", gallery);
+    res.json({ ok: true, added, skipped, total: media.length });
+  } catch (err) {
+    console.error("Gallery folder import failed:", err.detail || err.message);
+    res.status(err.status === 401 ? 401 : 502).json({ error: folderImportError(err) });
+  }
 });
 
 app.patch("/api/admin/gallery/:id", requireAdmin, (req, res) => {
@@ -2511,7 +2579,7 @@ async function refreshGuestAlbumFromDrive(force) {
   albumSyncing = syncGuestAlbumFromDrive()
     .catch((err) => {
       console.error("Drive album sync failed:", err.detail || err.message);
-      return { connected: true, added: 0, total: 0, error: "Google Drive is connected, but the album files could not be loaded. Try Refresh." };
+      return { connected: true, added: 0, total: 0, error: driveAlbum.failureMessage(err) };
     })
     .finally(() => {
       albumSyncAt = Date.now();
@@ -2754,6 +2822,11 @@ async function restoreWeddingRecords() {
       console.log("Restored", name, "from Google Drive");
     }
     if (driveSavedAt && (freshDisk || driveIsNewer)) writeLiveStamp(driveSavedAt);
+    if (bundle && bundle.drive) {
+      try { driveAlbum.rememberFolders(bundle.drive); } catch (err) {
+        console.error("Could not reuse the Drive folders", err.detail || err.message);
+      }
+    }
     try {
       await syncGuestAlbumFromDrive();
     } catch (err) {
