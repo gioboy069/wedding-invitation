@@ -485,8 +485,21 @@ const spreadsheetUpload = multer({
 
 const app = express();
 app.set("trust proxy", 1);
+// Messenger’s crawler asks for gzip. Brotli is a newer encoding it does not read.
+app.use((req, _res, next) => {
+  const accept = req.headers["accept-encoding"];
+  if (typeof accept === "string" && /\bbr\b/i.test(accept)) {
+    const nextAccept = accept
+      .split(",")
+      .map((part) => part.trim())
+      .filter((part) => part && !/^br\b/i.test(part))
+      .join(", ");
+    req.headers["accept-encoding"] = nextAccept || "gzip";
+  }
+  next();
+});
 app.use(compression({
-  threshold: 2048,
+  threshold: 0,
   filter(req, res) {
     if (req.path === "/api/live/stream") return false;
     const type = String(res.getHeader("Content-Type") || "");
@@ -621,13 +634,10 @@ function invitationPreviewOrigin(req) {
   return base.replace(/\/$/, "");
 }
 
-// Messenger and Facebook keep the first look at a link. A short page
-// with a plain JPEG is what their crawler can read while the invitation is awake.
-app.get(["/", "/index.html"], (req, res, next) => {
-  if (!LINK_PREVIEW_BOT.test(String(req.get("user-agent") || ""))) return next();
+function sendInvitationCard(req, res) {
   const origin = invitationPreviewOrigin(req);
   const image = `${origin}/img/og-card.jpg`;
-  const page = `${origin}/`;
+  const page = `${origin}/invite`;
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=300");
   res.send(`<!DOCTYPE html>
@@ -648,6 +658,7 @@ app.get(["/", "/index.html"], (req, res, next) => {
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="Gio Anthony and Augiela Shane, February 18, 2027, San Luis, Tarlac City" />
+<link rel="canonical" href="${page}" />
 <link rel="image_src" href="${image}" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Gio Anthony &amp; Augiela Shane" />
@@ -657,8 +668,24 @@ app.get(["/", "/index.html"], (req, res, next) => {
 <body>
 <img src="${image}" alt="Gio Anthony and Augiela Shane, February 18, 2027, San Luis, Tarlac City" width="1200" height="630" />
 <p>Gio Anthony and Augiela Shane. February 18, 2027. San Luis, Tarlac City.</p>
+<p><a href="/">Open the invitation</a></p>
 </body>
 </html>`);
+}
+
+// A new address. Messenger keeps the blank card it saved for the homepage.
+app.get(["/invite", "/invite/"], (req, res) => {
+  if (LINK_PREVIEW_BOT.test(String(req.get("user-agent") || ""))) {
+    sendInvitationCard(req, res);
+    return;
+  }
+  res.setHeader("Cache-Control", "public, max-age=60");
+  res.sendFile(join(ROOT, "index.html"));
+});
+
+app.get(["/", "/index.html"], (req, res, next) => {
+  if (!LINK_PREVIEW_BOT.test(String(req.get("user-agent") || ""))) return next();
+  sendInvitationCard(req, res);
 });
 
 app.use(express.static(ROOT, {
