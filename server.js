@@ -2012,6 +2012,30 @@ app.patch("/api/admin/gallery/:id", requireAdmin, (req, res) => {
   res.json({ ...gallery[idx], type: galleryItemType(gallery[idx]) });
 });
 
+function removeGalleryUpload(src) {
+  if (!String(src || "").startsWith("/uploads/")) return;
+  const filePath = join(UPLOAD_DIR, String(src).replace("/uploads/", ""));
+  if (!existsSync(filePath)) return;
+  try { unlinkSync(filePath); } catch { /* ignore */ }
+}
+
+app.post("/api/admin/gallery/bulk-delete", requireAdmin, (req, res) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.map((id) => String(id)).filter(Boolean) : [];
+  if (!ids.length) return res.status(400).json({ error: "Choose at least one photo to delete." });
+  const wanted = new Set(ids);
+  const gallery = readJson("gallery.json", []);
+  const removed = [];
+  const kept = gallery.filter((item) => {
+    if (!wanted.has(String(item.id))) return true;
+    removed.push(item);
+    return false;
+  });
+  if (!removed.length) return res.status(404).json({ error: "Those photos are no longer in the gallery." });
+  writeJson("gallery.json", kept);
+  for (const item of removed) removeGalleryUpload(item.src);
+  res.json({ ok: true, deleted: removed.length });
+});
+
 app.delete("/api/admin/gallery/:id", requireAdmin, (req, res) => {
   const gallery = readJson("gallery.json", []);
   const idx = gallery.findIndex((g) => g.id === req.params.id);
@@ -2019,17 +2043,7 @@ app.delete("/api/admin/gallery/:id", requireAdmin, (req, res) => {
 
   const [removed] = gallery.splice(idx, 1);
   writeJson("gallery.json", gallery);
-
-  if (removed.src?.startsWith("/uploads/")) {
-    const filePath = join(UPLOAD_DIR, removed.src.replace("/uploads/", ""));
-    if (existsSync(filePath)) {
-      try {
-        unlinkSync(filePath);
-      } catch {
-        /* ignore */
-      }
-    }
-  }
+  removeGalleryUpload(removed.src);
 
   res.json({ ok: true });
 });

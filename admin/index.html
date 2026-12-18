@@ -622,9 +622,37 @@
     }
 
     .gallery-admin-item {
+      position: relative;
       background: var(--white);
       border: 1px solid rgba(95, 168, 184, 0.2);
       overflow: hidden;
+    }
+
+    .gallery-admin-item.is-selected {
+      border-color: var(--sea-deep);
+      box-shadow: inset 0 0 0 2px var(--sea-deep);
+    }
+
+    .gallery-admin-item .pick {
+      position: absolute;
+      top: 0.45rem;
+      left: 0.45rem;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.7rem;
+      height: 1.7rem;
+      margin: 0;
+      background: rgba(247, 245, 241, 0.92);
+      border-radius: 4px;
+    }
+
+    .gallery-admin-item .pick input {
+      width: 1.05rem;
+      height: 1.05rem;
+      margin: 0;
+      accent-color: var(--sea-deep);
     }
 
     .gallery-admin-item img,
@@ -652,7 +680,7 @@
       padding: 0.75rem;
     }
 
-    .gallery-admin-item input {
+    .gallery-admin-item .meta input {
       margin-bottom: 0.5rem;
       font-size: 0.8rem;
       padding: 0.45rem 0.55rem;
@@ -1531,6 +1559,10 @@
             <input type="text" id="photoCaption" placeholder="Golden hour in the vineyard" />
             <button type="submit" class="btn btn-ghost">Upload File</button>
           </form>
+        </div>
+        <div class="toolbar" id="galleryBulk" hidden>
+          <button type="button" class="btn btn-ghost" id="gallerySelectAll">Select all</button>
+          <button type="button" class="btn btn-danger" id="galleryDeleteSelected" disabled>Delete selected</button>
         </div>
         <div class="gallery-admin" id="galleryAdmin"></div>
       </section>
@@ -2890,8 +2922,28 @@
         return value + (value.includes("?") ? "&" : "?") + "w=480";
       }
 
+      const galleryPicked = new Set();
+
+      function syncGalleryPickUi() {
+        const bar = document.getElementById("galleryBulk");
+        const del = document.getElementById("galleryDeleteSelected");
+        const all = document.getElementById("gallerySelectAll");
+        const count = galleryPicked.size;
+        if (bar) bar.hidden = gallery.length === 0;
+        if (del) {
+          del.disabled = count === 0;
+          del.textContent = count ? `Delete selected (${count})` : "Delete selected";
+        }
+        if (all) all.textContent = gallery.length && count === gallery.length ? "Clear all" : "Select all";
+      }
+
       function renderGalleryAdmin() {
         document.getElementById("statPhotos").textContent = gallery.length;
+        const alive = new Set(gallery.map((item) => String(item.id)));
+        for (const id of galleryPicked) {
+          if (!alive.has(id)) galleryPicked.delete(id);
+        }
+        syncGalleryPickUi();
         const wrap = document.getElementById("galleryAdmin");
         if (!gallery.length) {
           wrap.innerHTML = "<p class='lead'>No photos or videos yet. Add a Google Drive link or upload a file above.</p>";
@@ -2899,11 +2951,14 @@
         }
         wrap.innerHTML = gallery.map((g) => {
           const type = galleryMediaType(g);
+          const id = String(g.id);
+          const selected = galleryPicked.has(id);
           const media = type === "video"
             ? `<video src="${escapeAttr(g.src)}" poster="${escapeAttr(previewMedia(g.src))}" muted playsinline preload="none" controls></video>`
             : `<img src="${escapeAttr(previewMedia(g.src))}" alt="${escapeAttr(g.alt || "")}" onerror="this.style.opacity=0.3" />`;
           return `
-          <div class="gallery-admin-item" data-id="${g.id}">
+          <div class="gallery-admin-item${selected ? " is-selected" : ""}" data-id="${escapeAttr(id)}">
+            <label class="pick"><input type="checkbox" data-gallery-pick="${escapeAttr(id)}"${selected ? " checked" : ""} aria-label="Select this ${type === "video" ? "video" : "photo"}" /></label>
             ${media}
             <div class="meta">
               <span class="media-badge">${type === "video" ? "Video" : "Photo"}</span>
@@ -3029,6 +3084,42 @@
           gallery = await api("/api/gallery");
           renderGalleryAdmin();
           toast("File uploaded (temporary on Render Free)");
+        } catch (ex) {
+          toast(ex.message, true);
+        }
+      });
+
+      document.getElementById("galleryAdmin").addEventListener("change", (e) => {
+        const box = e.target.closest("[data-gallery-pick]");
+        if (!box) return;
+        const id = box.dataset.galleryPick;
+        if (box.checked) galleryPicked.add(id);
+        else galleryPicked.delete(id);
+        box.closest(".gallery-admin-item")?.classList.toggle("is-selected", box.checked);
+        syncGalleryPickUi();
+      });
+
+      document.getElementById("gallerySelectAll")?.addEventListener("click", () => {
+        const clear = gallery.length && galleryPicked.size === gallery.length;
+        galleryPicked.clear();
+        if (!clear) gallery.forEach((item) => galleryPicked.add(String(item.id)));
+        renderGalleryAdmin();
+      });
+
+      document.getElementById("galleryDeleteSelected")?.addEventListener("click", async () => {
+        const ids = [...galleryPicked];
+        if (!ids.length) return;
+        const label = ids.length === 1 ? "this photo" : `these ${ids.length} photos`;
+        if (!confirm(`Delete ${label}?`)) return;
+        try {
+          const result = await api("/api/admin/gallery/bulk-delete", {
+            method: "POST",
+            body: JSON.stringify({ ids }),
+          });
+          galleryPicked.clear();
+          gallery = await api("/api/gallery");
+          renderGalleryAdmin();
+          toast(`Deleted ${result.deleted || ids.length}`);
         } catch (ex) {
           toast(ex.message, true);
         }

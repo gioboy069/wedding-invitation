@@ -966,30 +966,6 @@
       font: inherit;
     }
 
-    .lang-switch {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.15rem;
-      margin-left: 0.15rem;
-    }
-
-    .lang-switch button {
-      border: 0;
-      background: transparent;
-      color: var(--text-soft);
-      font: inherit;
-      font-size: 0.58rem;
-      font-weight: 500;
-      letter-spacing: 0.12em;
-      padding: 0.15rem 0.2rem;
-      cursor: pointer;
-    }
-
-    .lang-switch button[aria-pressed="true"] {
-      color: var(--text);
-      box-shadow: inset 0 -1px 0 var(--sea);
-    }
-
     /* ── Wedding Day Timeline ── */
     .wedding-day {
       background: var(--bg);
@@ -4682,10 +4658,6 @@
   <!-- Navigation stays on body so position:fixed tracks the viewport -->
   <nav class="nav" id="nav" aria-label="Main navigation">
     <a href="#" class="nav-logo" id="navLogo">G <span>&</span> A</a>
-    <div class="lang-switch" role="group" aria-label="Language">
-      <button type="button" id="langEn" aria-pressed="true">EN</button>
-      <button type="button" id="langFil" aria-pressed="false">FIL</button>
-    </div>
     <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
       <span></span>
     </button>
@@ -6292,7 +6264,6 @@
           '<span class="hero-amp">&</span>' +
           '<span class="hero-name hero-name-bride">' + escapeHtml(bride) + '</span>';
         document.getElementById("heroDate").textContent = formatHeroDate(c);
-        applyLanguage();
         document.title = groom + " & " + bride + " — Wedding Invitation";
         var inviteGreeting = document.getElementById("inviteGreeting");
         var inviteBody = document.getElementById("inviteBody");
@@ -8049,59 +8020,6 @@
           document.getElementById("attendanceGroup").classList.remove("invalid");
         });
       });
-
-      var FILIPINO_MONTHS = {
-        january: "Enero", february: "Pebrero", march: "Marso", april: "Abril",
-        may: "Mayo", june: "Hunyo", july: "Hulyo", august: "Agosto",
-        september: "Setyembre", october: "Oktubre", november: "Nobyembre", december: "Disyembre"
-      };
-      var englishGreeting = "";
-      var englishDate = "";
-
-      function filipinoDate(text) {
-        return String(text || "").replace(/January|February|March|April|May|June|July|August|September|October|November|December/gi, function (month) {
-          return FILIPINO_MONTHS[month.toLowerCase()] || month;
-        });
-      }
-
-      function applyLanguage() {
-        var fil = document.documentElement.lang === "fil";
-        var pre = document.getElementById("heroPre");
-        var date = document.getElementById("heroDate");
-        if (pre && pre.textContent && !/^kasama ang aming mga pamilya$/i.test(pre.textContent)) englishGreeting = pre.textContent;
-        if (date && date.textContent && !/^(Enero|Pebrero|Marso|Abril|Mayo|Hunyo|Hulyo|Agosto|Setyembre|Oktubre|Nobyembre|Disyembre)\b/.test(date.textContent)) englishDate = date.textContent;
-        if (pre) {
-          pre.textContent = fil && /^together with their families$/i.test(englishGreeting)
-            ? "Kasama ang aming mga pamilya"
-            : englishGreeting;
-        }
-        if (date) date.textContent = fil ? filipinoDate(englishDate) : englishDate;
-        var yesTitle = document.getElementById("attendanceYesTitle");
-        var yesNote = document.getElementById("attendanceYesNote");
-        var noTitle = document.getElementById("attendanceNoTitle");
-        var noNote = document.getElementById("attendanceNoNote");
-        if (yesTitle) yesTitle.textContent = fil ? "Masayang dadalo" : "Joyfully attending";
-        if (yesNote) yesNote.textContent = fil ? "Makakasama ako sa pagdiriwang" : "I will celebrate with you";
-        if (noTitle) noTitle.textContent = fil ? "May panghihinayang" : "With regret";
-        if (noNote) noNote.textContent = fil ? "Hindi ako makakadalo" : "I am unable to attend";
-        var en = document.getElementById("langEn");
-        var filBtn = document.getElementById("langFil");
-        if (en) en.setAttribute("aria-pressed", fil ? "false" : "true");
-        if (filBtn) filBtn.setAttribute("aria-pressed", fil ? "true" : "false");
-        if (typeof syncResponseFields === "function") syncResponseFields();
-      }
-
-      function setLanguage(code) {
-        document.documentElement.lang = code === "fil" ? "fil" : "en";
-        try { localStorage.setItem("invitation-lang", document.documentElement.lang); } catch (err) {}
-        applyLanguage();
-      }
-
-      document.getElementById("langEn").addEventListener("click", function () { setLanguage("en"); });
-      document.getElementById("langFil").addEventListener("click", function () { setLanguage("fil"); });
-      try {
-        if (localStorage.getItem("invitation-lang") === "fil") setLanguage("fil");
-      } catch (err) {}
 
       function icsEscape(text) {
         return String(text || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
