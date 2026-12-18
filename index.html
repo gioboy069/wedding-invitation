@@ -4,11 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="You're invited to celebrate the wedding of Gio Anthony & Augiela Shane — February 18, 2027 in San Luis, Tarlac City." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Gio Anthony &amp; Augiela Shane" />
+  <meta property="og:description" content="February 18, 2027 · San Luis, Tarlac City" />
+  <meta property="og:image" content="https://wedding-invitation-gomez-2027.onrender.com/img/og-invitation.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:url" content="https://wedding-invitation-gomez-2027.onrender.com/" />
+  <meta name="twitter:card" content="summary_large_image" />
   <title>Gio Anthony & Augiela Shane — Wedding Invitation</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preload" as="image" href="/img/bg/torn-stitched-scroll.webp" type="image/webp" />
-  <link rel="preload" as="image" href="/img/couple/where-love-felt-easy.webp" type="image/webp" />
+  <link rel="preload" as="image" href="/img/couple/opening-portrait.webp" type="image/webp" />
   <link href="https://fonts.googleapis.com/css2?family=Allura&family=Cormorant+Garamond:ital,wght@0,500;1,400&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/shared.css?v=perf-1" />
   <script src="/js/shared.js?v=nav-album-close" defer></script>
@@ -942,6 +950,46 @@
       height: 14px;
     }
 
+    .venue-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem 1.25rem;
+      align-items: center;
+    }
+
+    button.venue-link {
+      background: none;
+      border: 0;
+      border-bottom: 1px solid var(--sea-soft);
+      padding: 0 0 2px;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.15rem;
+      margin-left: 0.15rem;
+    }
+
+    .lang-switch button {
+      border: 0;
+      background: transparent;
+      color: var(--text-soft);
+      font: inherit;
+      font-size: 0.58rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      padding: 0.15rem 0.2rem;
+      cursor: pointer;
+    }
+
+    .lang-switch button[aria-pressed="true"] {
+      color: var(--text);
+      box-shadow: inset 0 -1px 0 var(--sea);
+    }
+
     /* ── Wedding Day Timeline ── */
     .wedding-day {
       background: var(--bg);
@@ -1151,7 +1199,7 @@
       flex: 0 0 auto;
       width: clamp(168px, 22vw, 220px);
       border: none;
-      padding: 0.55rem 0.55rem 0.85rem;
+      padding: 0.55rem;
       border-radius: 1.35rem;
       background: #fff;
       box-shadow:
@@ -1246,28 +1294,6 @@
       height: 0.9rem;
       margin-left: 0.12rem;
       fill: #fff;
-    }
-
-    .clothe-meta {
-      display: block;
-      padding: 0.7rem 0.35rem 0.15rem;
-    }
-
-    .clothe-title {
-      display: block;
-      font-family: var(--font-serif);
-      font-size: 0.98rem;
-      font-weight: 500;
-      color: var(--clothe-ink);
-      line-height: 1.25;
-    }
-
-    .clothe-sub {
-      display: block;
-      margin-top: 0.2rem;
-      font-size: 0.72rem;
-      letter-spacing: 0.04em;
-      color: var(--clothe-muted);
     }
 
     .gallery-empty,
@@ -4550,7 +4576,7 @@
       visibility: visible;
     }
   </style>
-  <link rel="stylesheet" href="/css/coastal.css?v=opening-photo-2" />
+  <link rel="stylesheet" href="/css/coastal.css?v=opening-photo-3" />
   <link rel="stylesheet" href="/css/modern-vintage.css?v=perf-1" />
   <link rel="stylesheet" href="/css/collage-rumble.css?v=nav-lightbox-2" />
 </head>
@@ -4654,6 +4680,10 @@
   <!-- Navigation stays on body so position:fixed tracks the viewport -->
   <nav class="nav" id="nav" aria-label="Main navigation">
     <a href="#" class="nav-logo" id="navLogo">G <span>&</span> A</a>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" id="langEn" aria-pressed="true">EN</button>
+      <button type="button" id="langFil" aria-pressed="false">FIL</button>
+    </div>
     <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
       <span></span>
     </button>
@@ -4661,7 +4691,7 @@
       <li><a href="#story">Story</a></li>
       <li><a href="#venue">Venue</a></li>
       <li><a href="#attire">Attire</a></li>
-      <li><a href="#gallery">Gallery</a></li>
+      <li><a href="#gallery">Prenup Gallery</a></li>
       <li><a href="#rsvp">RSVP</a></li>
     </ul>
   </nav>
@@ -4688,10 +4718,10 @@
       <div class="torn-sheet">
         <figure class="polaroid">
           <picture id="heroPolaroidPicture">
-            <source id="heroPolaroidSource" srcset="img/couple/where-love-felt-easy.webp" type="image/webp" />
+            <source id="heroPolaroidSource" srcset="img/couple/opening-portrait.webp" type="image/webp" />
             <img
               id="heroPolaroid"
-              src="img/couple/where-love-felt-easy.jpg"
+              src="img/couple/opening-portrait.jpg"
               alt="Gio Anthony and Augiela Shane"
               width="682"
               height="1024"
@@ -4901,10 +4931,13 @@
           <h3 class="venue-featured-name" id="ceremonyFeaturedName">Parroquia del Espiritu Santo</h3>
           <p class="venue-featured-time" id="ceremonyFeaturedTime">Thursday · February 18, 2027 · 1:00 PM</p>
           <p class="venue-featured-address" id="ceremonyFeaturedAddress">San Luis, Tarlac City</p>
-          <a id="ceremonyMapLink" class="venue-link" href="https://www.google.com/maps/place/Parroquia+del+Espiritu+Santo+-+San+Luis,+Tarlac/@15.4728101,120.5712987,17z/data=!4m6!3m5!1s0x3396c7fda12268c7:0x296e3f479fc9c693!8m2!3d15.4728101!4d120.5712987!16s%2Fg%2F11r8zlfj5v" target="_blank" rel="noopener noreferrer">
-            View on Map
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg>
-          </a>
+          <div class="venue-actions">
+            <a id="ceremonyMapLink" class="venue-link" href="https://www.google.com/maps/place/Parroquia+del+Espiritu+Santo+-+San+Luis,+Tarlac/@15.4728101,120.5712987,17z/data=!4m6!3m5!1s0x3396c7fda12268c7:0x296e3f479fc9c693!8m2!3d15.4728101!4d120.5712987!16s%2Fg%2F11r8zlfj5v" target="_blank" rel="noopener noreferrer">
+              Open in Maps
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg>
+            </a>
+            <button type="button" class="venue-link" id="ceremonyCalendar">Add to calendar</button>
+          </div>
         </div>
       </article>
 
@@ -4919,10 +4952,13 @@
           <h3 class="venue-featured-name" id="venueFeaturedName">Uma Private Villa</h3>
           <p class="venue-featured-time" id="venueFeaturedTime">Thursday · February 18, 2027 · 4:00 PM</p>
           <p class="venue-featured-address" id="venueFeaturedAddress">Blk. 5, Tarlac City, Tarlac, Philippines</p>
-          <a id="venueMapLink" class="venue-link" href="https://www.google.com/maps/place/Uma+Private+Villa/@15.4676217,120.5726434,17z/data=!4m6!3m5!1s0x3396c7604ca8952d:0x64040cd1b821995f!8m2!3d15.4676217!4d120.5726434!16s%2Fg%2F11j48dnb9p" target="_blank" rel="noopener noreferrer">
-            View on Map
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg>
-          </a>
+          <div class="venue-actions">
+            <a id="venueMapLink" class="venue-link" href="https://www.google.com/maps/place/Uma+Private+Villa/@15.4676217,120.5726434,17z/data=!4m6!3m5!1s0x3396c7604ca8952d:0x64040cd1b821995f!8m2!3d15.4676217!4d120.5726434!16s%2Fg%2F11j48dnb9p" target="_blank" rel="noopener noreferrer">
+              Open in Maps
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg>
+            </a>
+            <button type="button" class="venue-link" id="venueCalendar">Add to calendar</button>
+          </div>
         </div>
       </article>
     </div>
@@ -5085,7 +5121,7 @@
   <section class="gallery" id="gallery">
     <div class="container">
       <p class="section-label reveal">Our Moments</p>
-      <h2 class="section-title reveal reveal-delay-1">Gallery</h2>
+      <h2 class="section-title reveal reveal-delay-1">Prenup Gallery</h2>
       <p class="section-subtitle reveal reveal-delay-2">Prenup moments on the line, then the photos and videos guests share from the day. Open one and it plays through — pause to linger, or zoom in closer.</p>
     </div>
     <div class="clothesline-shell reveal reveal-delay-1">
@@ -5213,7 +5249,7 @@
     <p class="lightbox-swipe-hint">Swipe for the next · double-tap to zoom</p>
   </div>
 
-  <div class="lightbox" id="galleryLightbox" role="dialog" aria-modal="true" aria-label="Gallery reel" hidden>
+  <div class="lightbox" id="galleryLightbox" role="dialog" aria-modal="true" aria-label="Prenup Gallery" hidden>
     <button class="lightbox-close" id="galleryLightboxClose" type="button" aria-label="Close">&times;</button>
     <button class="lightbox-prev" id="galleryLightboxPrev" type="button" aria-label="Previous">&#8592;</button>
     <div class="reel-frame">
@@ -5263,7 +5299,7 @@
           <li>Start typing your surname or first name — a few letters is enough.</li>
           <li>Tap your full name when it appears. You’ll see your category, then tell us whether you will be attending.</li>
           <li>If your invitation includes others, kindly add each guest’s surname and first name.</li>
-          <li>A message is optional. Then tap Send RSVP — once is enough.</li>
+          <li>A message is optional. Send RSVP, and send again later if a plus-one, a decline, or a spelling needs to change.</li>
         </ol>
         <p class="rsvp-guide-note">If your name isn’t found, please write to us at <a href="mailto:gomez.wed2027@gmail.com">gomez.wed2027@gmail.com</a> and we’ll gladly help.</p>
       </div>
@@ -5307,8 +5343,8 @@
         </div>
 
         <div class="rsvp-already" id="rsvpAlready" role="status" hidden>
-          <h3>You've already RSVP'd</h3>
-          <p id="rsvpAlreadyCopy">We've already received your response. If you need to change names or update your RSVP, please contact Gio and Augiela directly at <a href="mailto:gomez.wed2027@gmail.com">gomez.wed2027@gmail.com</a>.</p>
+          <h3>Your reply is saved</h3>
+          <p id="rsvpAlreadyCopy">You can change a plus-one, switch to a decline, or correct a name. Send again and it updates the reply we already have.</p>
           <div class="guest-seat-card" id="alreadySeatCard" hidden>
             <p class="guest-seat-kicker">Your table</p>
             <p class="guest-seat-table" id="alreadySeatTable"></p>
@@ -5328,8 +5364,8 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 6L9 17l-5-5"/></svg>
                 </span>
                 <span class="attendance-copy">
-                  <em>Joyfully attending</em>
-                  <small>I will celebrate with you</small>
+                  <em id="attendanceYesTitle">Joyfully attending</em>
+                  <small id="attendanceYesNote">I will celebrate with you</small>
                 </span>
               </label>
             </div>
@@ -5340,8 +5376,8 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 6L6 18M6 6l12 12"/></svg>
                 </span>
                 <span class="attendance-copy">
-                  <em>With regret</em>
-                  <small>I am unable to attend</small>
+                  <em id="attendanceNoTitle">With regret</em>
+                  <small id="attendanceNoNote">I am unable to attend</small>
                 </span>
               </label>
             </div>
@@ -5387,7 +5423,7 @@
     </div>
   </div>
 
-  <script src="/js/names.js"></script>
+  <script src="/js/names.js?v=names-2"></script>
   <script>
     (function () {
       "use strict";
@@ -6007,6 +6043,20 @@
         if (!isFinite(scale)) scale = 100;
         scale = Math.max(70, Math.min(145, Math.round(scale)));
         if (stage) stage.style.setProperty("--hero-photo-scale", String(scale / 100));
+        var captionScale = Number(c && c.heroCaptionSize);
+        if (!isFinite(captionScale)) captionScale = 100;
+        captionScale = Math.max(70, Math.min(160, Math.round(captionScale)));
+        var captionColor = String((c && c.heroCaptionColor) || "");
+        if (!/^#[0-9a-fA-F]{6}$/.test(captionColor)) captionColor = "#ffffff";
+        if (caption) {
+          caption.style.setProperty("--hero-caption-scale", String(captionScale / 100));
+          caption.style.setProperty("--hero-caption-color", captionColor);
+          var bits = parseInt(captionColor.slice(1), 16);
+          var luma = ((bits >> 16) & 255) * 0.2126 + ((bits >> 8) & 255) * 0.7152 + (bits & 255) * 0.0722;
+          caption.style.textShadow = luma > 150
+            ? "0 1px 10px rgba(13, 43, 69, 0.72)"
+            : "0 1px 8px rgba(255, 255, 255, 0.9)";
+        }
         var words = String((c && c.heroCaption) || "").trim();
         var small = String((c && c.heroCaptionSub) || "").trim();
         if (line) line.textContent = words;
@@ -6240,6 +6290,7 @@
           '<span class="hero-amp">&</span>' +
           '<span class="hero-name hero-name-bride">' + escapeHtml(bride) + '</span>';
         document.getElementById("heroDate").textContent = formatHeroDate(c);
+        applyLanguage();
         document.title = groom + " & " + bride + " — Wedding Invitation";
         var inviteGreeting = document.getElementById("inviteGreeting");
         var inviteBody = document.getElementById("inviteBody");
@@ -6631,10 +6682,6 @@
             '<button class="clothe-card" type="button" data-index="' + i + '" aria-label="' + label + '">' +
               '<span class="clothe-clip" aria-hidden="true"></span>' +
               media +
-              '<span class="clothe-meta">' +
-                '<span class="clothe-title">' + escapeHtml(p.caption || "Our moment") + '</span>' +
-                '<span class="clothe-sub">' + (video ? "Short film" : "Prenup photo") + '</span>' +
-              '</span>' +
             '</button>'
           );
         }).join("");
@@ -6753,7 +6800,6 @@
         if (status && total) {
           var kind = isGalleryVideo(item) ? "film" : "photo";
           var text = (reel.paused || zoomed ? "Paused on " : "Playing ") + kind + " " + (galleryLightboxIndex + 1) + " of " + total;
-          if (item.caption) text += ", " + item.caption;
           if (status.textContent !== text) status.textContent = text;
         }
       }
@@ -6932,7 +6978,7 @@
             loader.src = full;
           }
         }
-        if (caption) caption.textContent = item.caption || "";
+        if (caption) caption.textContent = "";
         lightbox.hidden = false;
         lightbox.classList.add("open");
         lightbox.style.pointerEvents = "";
@@ -7414,6 +7460,7 @@
       const rsvpEntryFields = document.getElementById("rsvpEntryFields");
       let matchedGuest = null;
       let alreadySubmitted = false;
+      let savedCompanions = [];
       let searchTimer = null;
       let searchResults = [];
       let activeOption = -1;
@@ -7429,10 +7476,19 @@
         );
       }
 
-      function setAlreadySubmitted(isDone) {
+      function setAlreadySubmitted(isDone, reply) {
         alreadySubmitted = !!isDone;
+        if (alreadySubmitted && reply) {
+          if (reply.attendance === "declined") declinedRadio.checked = true;
+          else if (reply.attendance === "attending") attendingRadio.checked = true;
+          var messageBox = document.getElementById("guestMessage");
+          if (messageBox && !messageBox.value) messageBox.value = reply.message || "";
+          savedCompanions = (reply.companions || []).map(function (person) {
+            return Names.parseCompanion(person);
+          });
+        }
         if (alreadySubmitted) {
-          setMatchStatus("matched", "Your RSVP is already on file.");
+          setMatchStatus("matched", "You already replied. Change it below and send again to update that reply.");
         }
         syncResponseFields();
         updateCompanionVisibility();
@@ -7472,7 +7528,7 @@
         document.getElementById("guestSeatTableNote").hidden = true;
         document.getElementById("guestSeatKicker").textContent = seating.category ? "Your place" : "Your invitation";
         document.getElementById("guestSeatPending").hidden = true;
-        card.hidden = alreadySubmitted;
+        card.hidden = false;
 
         document.getElementById("alreadySeatTable").hidden = true;
         document.getElementById("alreadySeatCategory").textContent = seating.category
@@ -7484,12 +7540,15 @@
       }
 
       function syncResponseFields() {
-        const canRespond = !!matchedGuest && !alreadySubmitted;
+        const canRespond = !!matchedGuest;
         rsvpAlready.classList.toggle("show", alreadySubmitted);
         rsvpAlready.hidden = !alreadySubmitted;
         rsvpEntryFields.hidden = !canRespond;
         rsvpEntryFields.style.display = canRespond ? "" : "none";
         submitBtn.disabled = !canRespond;
+        submitBtn.textContent = alreadySubmitted
+          ? (document.documentElement.lang === "fil" ? "Baguhin ang sagot" : "Update RSVP")
+          : (document.documentElement.lang === "fil" ? "Ipadala ang sagot" : "Send RSVP");
         renderGuestSeat();
       }
 
@@ -7508,12 +7567,13 @@
           " guest" + (matchedGuest.allocation === 1 ? "" : "s") +
           " (including you). Please enter the surname and first name of anyone attending with you.";
 
-        const existing = Array.from(companionList.querySelectorAll(".companion-person")).map(function (row) {
+        const fromFields = Array.from(companionList.querySelectorAll(".companion-person")).map(function (row) {
           return {
             surname: (row.querySelector("[data-companion-surname]") || {}).value || "",
             firstName: (row.querySelector("[data-companion-first]") || {}).value || "",
           };
-        });
+        }).filter(function (person) { return person.surname || person.firstName; });
+        const existing = fromFields.length ? fromFields : savedCompanions;
         companionList.innerHTML = "";
         for (var i = 0; i < maxCompanions; i++) {
           var row = document.createElement("div");
@@ -7751,7 +7811,7 @@
           .then(function (data) {
             if (data && data.alreadySubmitted) {
               matchedGuest = data.guest || null;
-              setAlreadySubmitted(true);
+              setAlreadySubmitted(true, data);
               return;
             }
             alreadySubmitted = false;
@@ -7839,7 +7899,6 @@
 
       form.addEventListener("submit", function (e) {
         e.preventDefault();
-        if (alreadySubmitted) return;
         if (!validateForm()) return;
         if (!matchedGuest) return;
 
@@ -7867,11 +7926,13 @@
           guestId: matchedGuest ? matchedGuest.id : null
         };
 
+        var resultUpdated = false;
         function showSuccess() {
           form.style.display = "none";
           successEl.classList.add("show");
+          var savedNote = " It is saved on our list" + (resultUpdated ? ", and the earlier reply is updated." : ".");
           if (data.attendance === "declined") {
-            successMessage.textContent = "Thank you for letting us know, " + data.firstName + ". We'll miss you dearly and hold you close in our hearts on our special day.";
+            successMessage.textContent = "Thank you for letting us know, " + data.firstName + "." + savedNote;
           } else {
             var partyNote = data.companions.length
               ? " We've noted your party of " + (1 + data.companions.length) + "."
@@ -7879,14 +7940,14 @@
             var categoryNote = matchedGuest && guestCategoryLabel(matchedGuest)
               ? " You are listed as " + guestCategoryLabel(matchedGuest) + "."
               : "";
-            successMessage.textContent = "Thank you, " + data.firstName + "! We're thrilled you'll be joining us." + partyNote + categoryNote + " Your RSVP has been received — see you in San Luis, Tarlac City.";
+            successMessage.textContent = "Thank you, " + data.firstName + "! We're thrilled you'll be joining us." + partyNote + categoryNote + savedNote;
           }
           successEl.scrollIntoView({ behavior: "smooth", block: "center" });
         }
 
         function resetSubmit() {
           submitBtn.disabled = false;
-          submitBtn.textContent = "Send RSVP";
+          syncResponseFields();
         }
 
         fetch("/api/rsvp", {
@@ -7900,12 +7961,6 @@
             });
           })
           .then(function (result) {
-            if (result.status === 409 || (result.body && result.body.alreadySubmitted)) {
-              setAlreadySubmitted(true);
-              resetSubmit();
-              rsvpAlready.scrollIntoView({ behavior: "smooth", block: "center" });
-              return null;
-            }
             if (result.body && result.body.notOnGuestList) {
               matchedGuest = null;
               alreadySubmitted = false;
@@ -7915,6 +7970,7 @@
               return null;
             }
             if (!result.ok) throw new Error((result.body && result.body.error) || "API failed");
+            resultUpdated = !!(result.body && result.body.updated);
             return result.body;
           })
           .then(function (result) {
@@ -7939,12 +7995,117 @@
         });
       });
 
+      var FILIPINO_MONTHS = {
+        january: "Enero", february: "Pebrero", march: "Marso", april: "Abril",
+        may: "Mayo", june: "Hunyo", july: "Hulyo", august: "Agosto",
+        september: "Setyembre", october: "Oktubre", november: "Nobyembre", december: "Disyembre"
+      };
+      var englishGreeting = "";
+      var englishDate = "";
+
+      function filipinoDate(text) {
+        return String(text || "").replace(/January|February|March|April|May|June|July|August|September|October|November|December/gi, function (month) {
+          return FILIPINO_MONTHS[month.toLowerCase()] || month;
+        });
+      }
+
+      function applyLanguage() {
+        var fil = document.documentElement.lang === "fil";
+        var pre = document.getElementById("heroPre");
+        var date = document.getElementById("heroDate");
+        if (pre && pre.textContent && !/^kasama ang aming mga pamilya$/i.test(pre.textContent)) englishGreeting = pre.textContent;
+        if (date && date.textContent && !/^(Enero|Pebrero|Marso|Abril|Mayo|Hunyo|Hulyo|Agosto|Setyembre|Oktubre|Nobyembre|Disyembre)\b/.test(date.textContent)) englishDate = date.textContent;
+        if (pre) {
+          pre.textContent = fil && /^together with their families$/i.test(englishGreeting)
+            ? "Kasama ang aming mga pamilya"
+            : englishGreeting;
+        }
+        if (date) date.textContent = fil ? filipinoDate(englishDate) : englishDate;
+        var yesTitle = document.getElementById("attendanceYesTitle");
+        var yesNote = document.getElementById("attendanceYesNote");
+        var noTitle = document.getElementById("attendanceNoTitle");
+        var noNote = document.getElementById("attendanceNoNote");
+        if (yesTitle) yesTitle.textContent = fil ? "Masayang dadalo" : "Joyfully attending";
+        if (yesNote) yesNote.textContent = fil ? "Makakasama ako sa pagdiriwang" : "I will celebrate with you";
+        if (noTitle) noTitle.textContent = fil ? "May panghihinayang" : "With regret";
+        if (noNote) noNote.textContent = fil ? "Hindi ako makakadalo" : "I am unable to attend";
+        var en = document.getElementById("langEn");
+        var filBtn = document.getElementById("langFil");
+        if (en) en.setAttribute("aria-pressed", fil ? "false" : "true");
+        if (filBtn) filBtn.setAttribute("aria-pressed", fil ? "true" : "false");
+        if (typeof syncResponseFields === "function") syncResponseFields();
+      }
+
+      function setLanguage(code) {
+        document.documentElement.lang = code === "fil" ? "fil" : "en";
+        try { localStorage.setItem("invitation-lang", document.documentElement.lang); } catch (err) {}
+        applyLanguage();
+      }
+
+      document.getElementById("langEn").addEventListener("click", function () { setLanguage("en"); });
+      document.getElementById("langFil").addEventListener("click", function () { setLanguage("fil"); });
+      try {
+        if (localStorage.getItem("invitation-lang") === "fil") setLanguage("fil");
+      } catch (err) {}
+
+      function icsEscape(text) {
+        return String(text || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+      }
+
+      function downloadCalendar(event) {
+        var lines = [
+          "BEGIN:VCALENDAR",
+          "VERSION:2.0",
+          "PRODID:-//Augiela and Gio//Wedding//EN",
+          "CALSCALE:GREGORIAN",
+          "BEGIN:VEVENT",
+          "UID:" + event.uid,
+          "DTSTAMP:20261218T140000Z",
+          "DTSTART:" + event.start,
+          "DTEND:" + event.end,
+          "SUMMARY:" + icsEscape(event.title),
+          "LOCATION:" + icsEscape(event.location),
+          "DESCRIPTION:" + icsEscape(event.details),
+          "END:VEVENT",
+          "END:VCALENDAR"
+        ];
+        var blob = new Blob([lines.join("\r\n")], { type: "text/calendar" });
+        var link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = event.file;
+        link.click();
+        setTimeout(function () { URL.revokeObjectURL(link.href); }, 1500);
+      }
+
+      document.getElementById("ceremonyCalendar").addEventListener("click", function () {
+        downloadCalendar({
+          uid: "ceremony-augiela-gio-2027@wedding",
+          start: "20270218T050000Z",
+          end: "20270218T070000Z",
+          title: "Wedding ceremony — Gio Anthony and Augiela Shane",
+          location: "Parroquia del Espiritu Santo, San Luis, Tarlac City",
+          details: "Ceremony at 1:00 PM. Open in Maps from the invitation.",
+          file: "augiela-gio-ceremony.ics"
+        });
+      });
+      document.getElementById("venueCalendar").addEventListener("click", function () {
+        downloadCalendar({
+          uid: "reception-augiela-gio-2027@wedding",
+          start: "20270218T080000Z",
+          end: "20270218T140000Z",
+          title: "Wedding reception — Gio Anthony and Augiela Shane",
+          location: "Uma Private Villa, Tarlac City",
+          details: "Reception at 4:00 PM. Open in Maps from the invitation.",
+          file: "augiela-gio-reception.ics"
+        });
+      });
+
       window.WeddingUI = window.WeddingUI || {};
       window.WeddingUI.setAttireExpanded = setAttireExpanded;
       window.WeddingUI.closeGalleryLightbox = closeGalleryLightbox;
     })();
   </script>
   <script src="/js/prepare-upload.js?v=5"></script>
-  <script src="/js/guest-album.js?v=36"></script>
+  <script src="/js/guest-album.js?v=37"></script>
 </body>
 </html>

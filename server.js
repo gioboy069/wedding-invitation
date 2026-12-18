@@ -11,6 +11,14 @@ import { join, dirname, extname, basename, resolve } from "path";
 import { fileURLToPath } from "url";
 import QRCode from "qrcode";
 import { createDriveAlbum } from "./lib/drive-album.js";
+import {
+  normalizeGuestName,
+  trimNamePart,
+  formatPersonName,
+  parsePersonName,
+  hydratePerson,
+  namesMatch,
+} from "./lib/guest-names.js";
 
 async function prepareUpload(file) {
   const mod = await import("./lib/prepare-media.js");
@@ -648,7 +656,7 @@ app.get("/api/gallery", (_req, res) => {
   const gallery = readJson("gallery.json", []);
   res.json(
     gallery.map((item) => {
-      const src = normalizeImageUrl(item.src || item.url || "");
+      const src = freshOpeningPhoto(normalizeImageUrl(item.src || item.url || ""));
       return {
         ...item,
         src,
@@ -700,11 +708,34 @@ app.post("/api/rsvp", async (req, res) => {
     console.error("Failed to read RSVPs:", err);
   }
 
-  if (findExistingRsvp(rsvps, person, matchedGuest?.id)) {
-    return res.status(409).json(alreadySubmittedPayload());
+  const placement = guestPlacement(matchedGuest);
+  const existing = findExistingRsvp(rsvps, person, matchedGuest?.id);
+  if (existing) {
+    existing.name = matchedGuest.name || person.name;
+    existing.firstName = matchedGuest.firstName || person.firstName;
+    existing.surname = matchedGuest.surname || person.surname;
+    existing.attendance = attendance;
+    existing.message = String(message || "").trim();
+    existing.companions = companionList;
+    existing.partySize = 1 + companionList.length;
+    existing.allocation = allocation;
+    existing.category = placement.category;
+    existing.tableNumber = placement.tableNumber;
+    existing.guestId = matchedGuest.id;
+    existing.guestMatched = true;
+    existing.updatedAt = new Date().toISOString();
+    try {
+      writeJson("rsvps.json", rsvps);
+    } catch (err) {
+      console.error("Failed to update RSVP locally:", err);
+      return res.status(500).json({ error: "The RSVP could not be saved. Please try again." });
+    }
+    await rememberRecords();
+    res.json({ ok: true, id: existing.id, updated: true });
+    notifyRsvp(existing, companionList);
+    return;
   }
 
-  const placement = guestPlacement(matchedGuest);
   const entry = {
     id: `rsvp-${Date.now()}-${randomBytes(3).toString("hex")}`,
     name: person.name,
@@ -736,106 +767,46 @@ app.post("/api/rsvp", async (req, res) => {
 });
 
 function notifyRsvp(entry, companionList) {
+  const key = String(process.env.RESEND_API_KEY || "").trim();
+  const to = String(RSVP_EMAIL || "").trim();
+  if (!key || !to) {
+    console.log(`RSVP saved for ${entry.name}. The admin list and Google Drive are the record.`);
+    return;
+  }
+  const from = String(process.env.RSVP_FROM || "Augiela and Gio <onboarding@resend.dev>").trim();
+  const attending = entry.attendance === "attending" ? "Joyfully accepts" : "Regretfully declines";
+  const lines = [
+    `${entry.name} — ${attending}`,
+    `Party: ${entry.partySize}`,
+    `Companions: ${companionList.length ? companionList.map((c) => c.name).join(", ") : "(none)"}`,
+    `Message: ${entry.message || "(no message)"}`,
+    `Category: ${entry.category || "(none)"}`,
+    `Table: ${formatTableLabel(entry.tableNumber) || "(not assigned)"}`,
+    `Saved: ${entry.updatedAt || entry.submittedAt}`,
+  ];
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
-  fetch(`https://formsubmit.co/ajax/${encodeURIComponent(RSVP_EMAIL)}`, {
+  fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
+      Authorization: `Bearer ${key}`,
       "Content-Type": "application/json",
-      Accept: "application/json",
     },
     signal: controller.signal,
     body: JSON.stringify({
-      name: entry.name,
-      firstName: entry.firstName,
-      surname: entry.surname,
-      attendance: entry.attendance === "attending" ? "Joyfully Accepts" : "Regretfully Declines",
-      partySize: entry.partySize,
-      companions: companionList.length ? companionList.map((c) => c.name).join(", ") : "(none)",
-      message: entry.message || "(no message)",
-      guestMatched: entry.guestMatched ? "Yes" : "No",
-      category: entry.category || "(none)",
-      table: formatTableLabel(entry.tableNumber) || "(not assigned)",
-      submittedAt: entry.submittedAt,
-      _subject: `Wedding RSVP: ${entry.name} — ${entry.attendance}`,
-      _template: "table",
-      _captcha: "false",
+      from,
+      to: [to],
+      subject: `Wedding RSVP: ${entry.name} — ${entry.attendance}`,
+      text: lines.join("\n"),
     }),
   }).then(async (emailRes) => {
     if (!emailRes.ok) {
       const body = await emailRes.text();
-      console.error("RSVP email failed:", emailRes.status, emailErrorDetail(body));
+      console.error("RSVP email failed:", emailRes.status, body.slice(0, 180));
     }
   }).catch((err) => {
     console.error("RSVP email error:", err.message || err);
   }).finally(() => clearTimeout(timer));
-}
-
-function normalizeGuestName(value) {
-  return String(value || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function trimNamePart(value) {
-  return String(value || "").replace(/\s+/g, " ").trim();
-}
-
-function formatPersonName(firstName, surname) {
-  const first = trimNamePart(firstName);
-  const last = trimNamePart(surname);
-  if (last && first) return `${last}, ${first}`;
-  return last || first;
-}
-
-function parsePersonName(value, fallbackFirst, fallbackSurname) {
-  let firstName = trimNamePart(fallbackFirst);
-  let surname = trimNamePart(fallbackSurname);
-  const raw = trimNamePart(value);
-  if (!firstName && !surname && raw) {
-    if (raw.includes(",")) {
-      const comma = raw.indexOf(",");
-      surname = trimNamePart(raw.slice(0, comma));
-      firstName = trimNamePart(raw.slice(comma + 1));
-    } else {
-      const parts = raw.split(" ").filter(Boolean);
-      if (parts.length === 1) firstName = parts[0];
-      else {
-        surname = parts[parts.length - 1];
-        firstName = parts.slice(0, -1).join(" ");
-      }
-    }
-  }
-  return {
-    firstName,
-    surname,
-    name: formatPersonName(firstName, surname) || raw,
-  };
-}
-
-function hydratePerson(record) {
-  const rec = record && typeof record === "object" ? record : {};
-  return { ...rec, ...parsePersonName(rec.name, rec.firstName, rec.surname) };
-}
-
-function nameKey(personOrString) {
-  const parsed = typeof personOrString === "string"
-    ? parsePersonName(personOrString)
-    : parsePersonName(personOrString?.name, personOrString?.firstName, personOrString?.surname);
-  const tokens = normalizeGuestName(`${parsed.firstName} ${parsed.surname}`)
-    .split(" ")
-    .filter(Boolean);
-  return [...new Set(tokens)].sort().join(" ");
-}
-
-function namesMatch(a, b) {
-  const ka = nameKey(a);
-  const kb = nameKey(b);
-  return Boolean(ka && kb && ka === kb);
 }
 
 function guestSearchScore(query, guest) {
@@ -944,14 +915,6 @@ function findExistingRsvp(rsvps, person, guestId) {
   }) || null;
 }
 
-function alreadySubmittedPayload() {
-  return {
-    ok: false,
-    alreadySubmitted: true,
-    error: "We've already received your RSVP. If you need to change names or update your response, please contact Gio and Augiela directly.",
-  };
-}
-
 // Public guest name search for RSVP typeahead (does not dump the full list)
 app.get("/api/guests/search", (req, res) => {
   const query = trimNamePart(req.query.q || req.query.name || "");
@@ -992,7 +955,10 @@ app.get("/api/guests/lookup", (req, res) => {
     return res.json({
       matched: !!guest,
       alreadySubmitted: true,
+      canUpdate: true,
       attendance: existing.attendance || "",
+      message: String(existing.message || ""),
+      companions: (Array.isArray(existing.companions) ? existing.companions : []).map(parseCompanion),
       guest: payload || {
         name: existing.name,
         firstName: existing.firstName,
@@ -1442,11 +1408,16 @@ app.put("/api/admin/content", requireAdmin, (req, res) => {
     });
   }
 
-  if (content.heroPhoto) content.heroPhoto = normalizeImageUrl(content.heroPhoto);
+  if (content.heroPhoto) content.heroPhoto = freshOpeningPhoto(normalizeImageUrl(content.heroPhoto));
   const heroScale = Number(content.heroPhotoScale);
   content.heroPhotoScale = Number.isFinite(heroScale) ? Math.max(70, Math.min(145, Math.round(heroScale))) : 100;
   content.heroCaption = String(content.heroCaption || "").trim().slice(0, 80);
   content.heroCaptionSub = String(content.heroCaptionSub || "").trim().slice(0, 80);
+  const captionSize = Number(content.heroCaptionSize);
+  content.heroCaptionSize = Number.isFinite(captionSize) ? Math.max(70, Math.min(160, Math.round(captionSize))) : 100;
+  content.heroCaptionColor = /^#[0-9a-fA-F]{6}$/.test(String(content.heroCaptionColor || ""))
+    ? String(content.heroCaptionColor).toLowerCase()
+    : "#ffffff";
 
   // Normalize Google Drive share links on story timeline photos
   if (Array.isArray(content.timeline)) {
@@ -1522,7 +1493,7 @@ function clampAlbumNumber(value, min, max, fallback) {
 app.put("/api/admin/album-look", requireAdmin, (req, res) => {
   const content = readJson("content.json", {});
   content.albumPreviewSize = Math.round(clampAlbumNumber(req.body?.albumPreviewSize, 96, 240, 168));
-  content.albumSlideSpeed = Math.round(clampAlbumNumber(req.body?.albumSlideSpeed, 0, 2, 0.55) * 100) / 100;
+  content.albumSlideSpeed = Math.round(clampAlbumNumber(req.body?.albumSlideSpeed, 0, 2, 0.25) * 100) / 100;
   writeJson("content.json", content);
   res.json({
     ok: true,
@@ -1577,6 +1548,14 @@ function normalizeImageUrl(raw) {
   return input;
 }
 
+function freshOpeningPhoto(value) {
+  const raw = String(value || "").trim().replace(/^\//, "");
+  if (raw === "img/couple/where-love-felt-easy.webp" || raw === "img/couple/where-love-felt-easy.jpg") {
+    return "img/couple/opening-portrait.webp";
+  }
+  return value;
+}
+
 function rewriteDriveUrlsInContent(content) {
   if (!content || typeof content !== "object") return content;
   const next = { ...content };
@@ -1612,7 +1591,7 @@ function rewriteDriveUrlsInContent(content) {
   };
   next.ninongs = mapSponsors(next.ninongs);
   next.ninangs = mapSponsors(next.ninangs);
-  if (next.heroPhoto) next.heroPhoto = normalizeImageUrl(next.heroPhoto);
+  if (next.heroPhoto) next.heroPhoto = freshOpeningPhoto(normalizeImageUrl(next.heroPhoto));
 
   return next;
 }

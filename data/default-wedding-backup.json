@@ -9,11 +9,14 @@
     "weddingDateDisplay": "February 18, 2027",
     "location": "San Luis, Tarlac City",
     "heroPre": "Together with their families",
-    "heroPhoto": "img/couple/where-love-felt-easy.webp",
+    "heroPhoto": "img/couple/opening-portrait.webp",
     "heroPhotoAlt": "Gio Anthony and Augiela Shane",
     "heroCaption": "",
     "heroCaptionSub": "",
+    "heroCaptionSize": 100,
+    "heroCaptionColor": "#ffffff",
     "heroPhotoScale": 100,
+    "albumSlideSpeed": 0.25,
     "inviteGreeting": "Dear friends and family!",
     "inviteBody": "With joyful hearts we invite you to celebrate the wedding of Gio Anthony and Augiela Shane. Come share in the vows, the dinner, and the dancing as we begin our life together.",
     "ceremonyPhoto": "img/venues/church.jpg",
@@ -250,7 +253,7 @@
   "gallery": [
     {
       "id": "g1",
-      "src": "img/couple/where-love-felt-easy.webp",
+      "src": "img/couple/opening-portrait.webp",
       "caption": "Where love felt easy",
       "alt": "Gio Anthony and Augiela Shane"
     },

@@ -528,6 +528,7 @@
     }
 
     .hero-admin-frame {
+      position: relative;
       width: min(180px, 70%);
       margin: 0 auto 1rem;
       padding: 0.45rem 0.45rem 1.15rem;
@@ -546,13 +547,20 @@
     }
 
     .hero-admin-words {
-      margin: 0.45rem 0 0;
-      min-height: 1.2em;
+      position: absolute;
+      left: 0.55rem;
+      right: 0.55rem;
+      bottom: 1.35rem;
+      margin: 0;
       text-align: center;
-      font-size: 0.68rem;
+      font-size: 0.62rem;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--deep);
+      line-height: 1.25;
+      white-space: pre-line;
+      color: #fff;
+      text-shadow: 0 1px 8px rgba(13, 43, 69, 0.72);
+      pointer-events: none;
     }
 
     .textarea-size-row input[type="number"] {
@@ -1052,7 +1060,7 @@
       <div class="sidebar-brand">G <span>&</span> A</div>
       <button type="button" class="nav-btn active" data-panel="overview">Overview</button>
       <button type="button" class="nav-btn" data-panel="content">Edit Details</button>
-      <button type="button" class="nav-btn" data-panel="gallery">Gallery</button>
+      <button type="button" class="nav-btn" data-panel="gallery">Prenup Gallery</button>
       <button type="button" class="nav-btn" data-panel="album">Guest album</button>
       <button type="button" class="nav-btn" data-panel="guests">Guest List</button>
       <button type="button" class="nav-btn" data-panel="rsvps">RSVPs</button>
@@ -1071,7 +1079,7 @@
           <div class="stat"><strong id="statTotal">0</strong><span>Total RSVPs</span></div>
           <div class="stat"><strong id="statYes">0</strong><span>Guests attending</span></div>
           <div class="stat"><strong id="statNo">0</strong><span>Declined</span></div>
-          <div class="stat"><strong id="statPhotos">0</strong><span>Gallery Media</span></div>
+          <div class="stat"><strong id="statPhotos">0</strong><span>Prenup Gallery</span></div>
           <div class="stat"><strong id="statAlbum">0</strong><span>Guest moments</span></div>
           <div class="stat"><strong id="statGuests">0</strong><span>Guest List</span></div>
         </div>
@@ -1105,7 +1113,7 @@
               <ul class="monitor-list" id="monitorRepliedList"></ul>
             </div>
             <div class="monitor-col">
-              <h4>Waiting</h4>
+              <h4>Still waiting <button type="button" class="btn btn-ghost" id="copyWaiting" style="margin-left:0.4rem;padding:0.25rem 0.55rem">Copy</button></h4>
               <ul class="monitor-list" id="monitorPendingList"></ul>
             </div>
           </div>
@@ -1181,9 +1189,9 @@
             <h3>Opening photo</h3>
             <p class="lead" style="font-size:0.8rem;margin-bottom:1rem;">This is the polaroid under your names. Upload a new photo, or paste a Google Drive link (Anyone with the link). The words sit on the photo. The slider makes that polaroid smaller or larger. Save Details when it looks right. A Drive link stays after a restart. A file uploaded here can disappear if the server restarts.</p>
             <div class="hero-admin-frame" id="heroAdminFrame">
-              <img id="heroPhotoPreview" alt="Opening photo preview" src="/img/couple/where-love-felt-easy.webp" />
+              <img id="heroPhotoPreview" alt="Opening photo preview" src="/img/couple/opening-portrait.webp" />
+              <p class="hero-admin-words" id="heroPhotoPreviewWords"></p>
             </div>
-            <p class="hero-admin-words" id="heroPhotoPreviewWords"></p>
             <label for="heroPhoto">Photo</label>
             <input id="heroPhoto" name="heroPhoto" placeholder="Paste a Drive link, or upload below" />
             <div style="display:flex;gap:0.5rem;align-items:center;margin-top:0.45rem;flex-wrap:wrap">
@@ -1194,6 +1202,10 @@
             <input id="heroCaption" name="heroCaption" maxlength="80" placeholder="Where love felt easy" />
             <label for="heroCaptionSub">Smaller line under those words</label>
             <input id="heroCaptionSub" name="heroCaptionSub" maxlength="80" placeholder="Optional" />
+            <div class="photo-frame-label"><span>Word size</span><span id="heroCaptionSizeLabel">Normal</span></div>
+            <input type="range" id="heroCaptionSize" min="70" max="160" step="5" value="100" aria-label="Make the words smaller or larger" />
+            <label for="heroCaptionColor">Word color</label>
+            <input type="color" id="heroCaptionColor" name="heroCaptionColor" value="#ffffff" />
             <div class="photo-frame-label"><span>Photo size</span><span id="heroPhotoScaleLabel">Normal</span></div>
             <input type="range" id="heroPhotoScale" min="70" max="145" step="5" value="100" aria-label="Make the opening photo smaller or larger" />
           </div>
@@ -1337,7 +1349,7 @@
             <input id="storyTitle" name="storyTitle" />
             <label for="storySubtitle">Subtitle</label>
             <textarea id="storySubtitle" name="storySubtitle"></textarea>
-            <p class="lead" style="font-size:0.8rem;margin-bottom:0.75rem;">For each year below, paste a <strong>Google Drive</strong> share link (Anyone with the link) or any image URL — same method as Gallery photos.</p>
+            <p class="lead" style="font-size:0.8rem;margin-bottom:0.75rem;">For each year below, paste a <strong>Google Drive</strong> share link (Anyone with the link) or any image URL — same method as Prenup Gallery photos.</p>
             <div id="timelineFields"></div>
             <button type="button" class="btn btn-ghost" id="addTimeline">Add timeline entry</button>
           </div>
@@ -1430,8 +1442,8 @@
 
       <!-- Gallery -->
       <section class="panel" id="panel-gallery">
-        <h2>Gallery</h2>
-        <p class="lead">Add prenup photos and short videos from Google Drive (recommended on Render) or upload a file. They appear in the scrollable gallery on the invitation home page.</p>
+        <h2>Prenup Gallery</h2>
+        <p class="lead">Add prenup photos and short videos from Google Drive (recommended on Render) or upload a file. They appear on the line in the Prenup Gallery.</p>
 
         <div class="card" style="margin-bottom:1.25rem">
           <h3>Google Drive / URL (permanent)</h3>
@@ -1510,11 +1522,11 @@
           <div class="album-look-stage" id="albumLookStage">
             <div class="album-look-track" id="albumLookTrack"></div>
           </div>
-          <p class="lead" id="albumLookHint">Medium photos, gentle slide.</p>
+          <p class="lead" id="albumLookHint">Medium photos, slow slide.</p>
           <label for="albumPreviewSize">Photo size <strong id="albumPreviewSizeLabel">Medium</strong></label>
           <input type="range" id="albumPreviewSize" min="96" max="240" step="4" value="168" />
-          <label for="albumSlideSpeed">Slide speed <strong id="albumSlideSpeedLabel">Gentle</strong></label>
-          <input type="range" id="albumSlideSpeed" min="0" max="2" step="0.05" value="0.55" />
+          <label for="albumSlideSpeed">Slide speed <strong id="albumSlideSpeedLabel">Slow</strong></label>
+          <input type="range" id="albumSlideSpeed" min="0" max="2" step="0.05" value="0.25" />
           <div class="toolbar" style="margin:0.85rem 0 0">
             <button type="button" class="btn btn-primary" id="saveAlbumLook">Save preview</button>
           </div>
@@ -1640,6 +1652,7 @@
             <option value="declined">Declined only</option>
           </select>
           <button type="button" class="btn btn-ghost" id="exportCsv">Export CSV</button>
+          <button type="button" class="btn btn-ghost" id="copyWaitingList">Copy still waiting</button>
           <button type="button" class="btn btn-ghost" id="exportWaiting">Not yet replied</button>
           <button type="button" class="btn btn-ghost" id="refreshRsvps">Refresh</button>
         </div>
@@ -1673,7 +1686,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="/js/names.js"></script>
+  <script src="/js/names.js?v=names-2"></script>
   <script>
     (function () {
       const TOKEN_KEY = "ga-admin-token";
@@ -2226,9 +2239,13 @@
         if (!content.fontSans) document.getElementById("fontSans").value = "Source Sans 3";
         if (!content.calendarSpinMode) document.getElementById("calendarSpinMode").value = "tick";
         if (!content.calendarSpinSeconds) document.getElementById("calendarSpinSeconds").value = "60";
-        if (!document.getElementById("heroPhoto").value) document.getElementById("heroPhoto").value = "img/couple/where-love-felt-easy.webp";
+        if (!document.getElementById("heroPhoto").value) document.getElementById("heroPhoto").value = "img/couple/opening-portrait.webp";
         const heroScale = Number(content.heroPhotoScale);
         document.getElementById("heroPhotoScale").value = String(Number.isFinite(heroScale) ? Math.max(70, Math.min(145, heroScale)) : 100);
+        const captionSize = Number(content.heroCaptionSize);
+        document.getElementById("heroCaptionSize").value = String(Number.isFinite(captionSize) ? Math.max(70, Math.min(160, captionSize)) : 100);
+        const captionColor = String(content.heroCaptionColor || "");
+        document.getElementById("heroCaptionColor").value = /^#[0-9a-fA-F]{6}$/.test(captionColor) ? captionColor : "#ffffff";
         syncHeroPhotoAdmin();
         if (content.envelopeAnimSpeed == null || content.envelopeAnimSpeed === "") document.getElementById("envelopeAnimSpeed").value = "1";
         if (!content.envelopeColorMode) document.getElementById("envelopeColorMode").value = "solid";
@@ -2347,7 +2364,7 @@
         const size = Number(content.albumPreviewSize);
         const speed = Number(content.albumSlideSpeed);
         if (sizeEl) sizeEl.value = Number.isFinite(size) && size ? String(size) : "168";
-        if (speedEl) speedEl.value = Number.isFinite(speed) ? String(speed) : "0.55";
+        if (speedEl) speedEl.value = Number.isFinite(speed) ? String(speed) : "0.25";
         syncAlbumLookDemo();
         if (!albumLookFrame) albumLookFrame = requestAnimationFrame(tickAlbumLook);
       }
@@ -2365,6 +2382,9 @@
         data.heroPhotoScale = Math.max(70, Math.min(145, Number(document.getElementById("heroPhotoScale").value) || 100));
         data.heroCaption = String(document.getElementById("heroCaption").value || "").trim().slice(0, 80);
         data.heroCaptionSub = String(document.getElementById("heroCaptionSub").value || "").trim().slice(0, 80);
+        data.heroCaptionSize = Math.max(70, Math.min(160, Number(document.getElementById("heroCaptionSize").value) || 100));
+        const captionColor = String(document.getElementById("heroCaptionColor").value || "");
+        data.heroCaptionColor = /^#[0-9a-fA-F]{6}$/.test(captionColor) ? captionColor.toLowerCase() : "#ffffff";
 
         data.timeline = [...document.querySelectorAll("#timelineFields .timeline-editor")].map((row) => ({
           year: row.querySelector('[data-field="year"]').value,
@@ -2620,7 +2640,7 @@
 
       function heroPhotoPreviewUrl(raw) {
         const input = String(raw || "").trim();
-        if (!input) return "/img/couple/where-love-felt-easy.webp";
+        if (!input) return "/img/couple/opening-portrait.webp";
         const file = input.match(/drive\.google\.com\/file\/d\/([^/?#]+)/i);
         if (file) return "/api/media/drive/" + file[1] + "?w=720";
         if (/drive\.google\.com/i.test(input)) {
@@ -2648,12 +2668,24 @@
         const line = String(document.getElementById("heroCaption").value || "").trim();
         const sub = String(document.getElementById("heroCaptionSub").value || "").trim();
         if (preview && photo) preview.src = heroPhotoPreviewUrl(photo.value);
-        if (words) words.textContent = [line, sub].filter(Boolean).join(" · ");
+        const wordSize = document.getElementById("heroCaptionSize");
+        const wordSizeLabel = document.getElementById("heroCaptionSizeLabel");
+        const wordColor = document.getElementById("heroCaptionColor");
+        if (words) {
+          words.textContent = [line, sub].filter(Boolean).join("\n");
+          const color = wordColor && /^#[0-9a-fA-F]{6}$/.test(wordColor.value) ? wordColor.value : "#ffffff";
+          words.style.color = color;
+          words.style.fontSize = (0.62 * (Number(wordSize && wordSize.value) || 100) / 100) + "rem";
+          const bits = parseInt(color.slice(1), 16);
+          const luma = ((bits >> 16) & 255) * 0.2126 + ((bits >> 8) & 255) * 0.7152 + (bits & 255) * 0.0722;
+          words.style.textShadow = luma > 150 ? "0 1px 8px rgba(13, 43, 69, 0.72)" : "0 1px 6px rgba(255, 255, 255, 0.9)";
+        }
+        if (wordSize && wordSizeLabel) wordSizeLabel.textContent = heroScaleWords(wordSize.value);
         if (scale && scaleLabel) scaleLabel.textContent = heroScaleWords(scale.value);
         if (frame && scale) frame.style.width = "min(" + Math.round(180 * (Number(scale.value) || 100) / 100) + "px, 86%)";
       }
 
-      ["heroPhoto", "heroCaption", "heroCaptionSub", "heroPhotoScale"].forEach((id) => {
+      ["heroPhoto", "heroCaption", "heroCaptionSub", "heroCaptionSize", "heroCaptionColor", "heroPhotoScale"].forEach((id) => {
         const el = document.getElementById(id);
         if (!el) return;
         el.addEventListener("input", syncHeroPhotoAdmin);
@@ -3389,6 +3421,33 @@
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1500);
       }
+
+      function waitingLines() {
+        return guests
+          .filter((guest) => !findRsvpForGuest(guest))
+          .map((guest) => Names.hydratePerson(guest))
+          .sort((a, b) => a.surname.localeCompare(b.surname, undefined, { sensitivity: "base" })
+            || a.firstName.localeCompare(b.firstName, undefined, { sensitivity: "base" }))
+          .map((person) => person.name);
+      }
+
+      async function copyWaitingList() {
+        const lines = waitingLines();
+        if (!lines.length) {
+          toast("Everyone on the guest list has replied");
+          return;
+        }
+        const text = "Still waiting\n" + lines.join("\n");
+        try {
+          await navigator.clipboard.writeText(text);
+          toast("Copied " + lines.length + (lines.length === 1 ? " name" : " names"));
+        } catch {
+          toast(text, true);
+        }
+      }
+
+      document.getElementById("copyWaiting")?.addEventListener("click", copyWaitingList);
+      document.getElementById("copyWaitingList")?.addEventListener("click", copyWaitingList);
 
       document.getElementById("exportWaiting")?.addEventListener("click", () => {
         const rows = [["Surname", "First name", "Category", "Table", "Allocation"]];

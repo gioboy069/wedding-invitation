@@ -322,7 +322,7 @@ header.hero,
   bottom: 2.55rem;
   z-index: 3;
   text-align: center;
-  color: #fff;
+  color: var(--hero-caption-color, #fff);
   text-shadow: 0 1px 10px rgba(13, 43, 69, 0.72);
   pointer-events: none;
 }
@@ -336,7 +336,11 @@ header.hero,
 
 .polaroid-caption-line {
   font-family: var(--font-serif);
-  font-size: clamp(0.78rem, 2.6vw, 1.05rem);
+  font-size: clamp(
+    calc(0.78rem * var(--hero-caption-scale, 1)),
+    calc(2.6vw * var(--hero-caption-scale, 1)),
+    calc(1.05rem * var(--hero-caption-scale, 1))
+  );
   font-weight: 500;
   letter-spacing: 0.14em;
   line-height: 1.2;
@@ -346,7 +350,7 @@ header.hero,
 .polaroid-caption-sub {
   margin-top: 0.22rem;
   font-family: var(--font-sans);
-  font-size: 0.68rem;
+  font-size: calc(0.68rem * var(--hero-caption-scale, 1));
   letter-spacing: 0.08em;
   line-height: 1.3;
 }

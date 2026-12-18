@@ -5,12 +5,17 @@
     return String(value || "").replace(/\s+/g, " ").trim();
   }
 
+  var NAME_SUFFIXES = { jr: 1, sr: 1, ii: 1, iii: 1, iv: 1, v: 1, junior: 1, senior: 1 };
+
   function normalizeGuestName(value) {
     return String(value || "")
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\bde\s+la\b/g, "dela")
+      .replace(/\bde\s+los\b/g, "delos")
+      .replace(/\bde\s+las\b/g, "delas")
       .replace(/\s+/g, " ")
       .trim();
   }
@@ -67,7 +72,7 @@
       : parsePersonName(personOrString && personOrString.name, personOrString && personOrString.firstName, personOrString && personOrString.surname);
     var tokens = normalizeGuestName(parsed.firstName + " " + parsed.surname)
       .split(" ")
-      .filter(Boolean);
+      .filter(function (token) { return token && !NAME_SUFFIXES[token]; });
     var unique = [];
     tokens.forEach(function (token) {
       if (unique.indexOf(token) === -1) unique.push(token);

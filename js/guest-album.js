@@ -98,7 +98,7 @@
     img.src = src;
   }
 
-  var albumLook = { size: 168, speed: 0.55 };
+  var albumLook = { size: 168, speed: 0.25 };
 
   function clampLook(value, min, max, fallback) {
     var n = Number(value);
@@ -109,7 +109,7 @@
   function readAlbumLook(source) {
     return {
       size: clampLook(source && source.albumPreviewSize, 96, 240, 168),
-      speed: clampLook(source && source.albumSlideSpeed, 0, 2, 0.55)
+      speed: clampLook(source && source.albumSlideSpeed, 0, 2, 0.25)
     };
   }
 
