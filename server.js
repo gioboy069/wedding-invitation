@@ -1442,6 +1442,12 @@ app.put("/api/admin/content", requireAdmin, (req, res) => {
     });
   }
 
+  if (content.heroPhoto) content.heroPhoto = normalizeImageUrl(content.heroPhoto);
+  const heroScale = Number(content.heroPhotoScale);
+  content.heroPhotoScale = Number.isFinite(heroScale) ? Math.max(70, Math.min(145, Math.round(heroScale))) : 100;
+  content.heroCaption = String(content.heroCaption || "").trim().slice(0, 80);
+  content.heroCaptionSub = String(content.heroCaptionSub || "").trim().slice(0, 80);
+
   // Normalize Google Drive share links on story timeline photos
   if (Array.isArray(content.timeline)) {
     content.timeline = content.timeline.map((item) => {
@@ -1606,6 +1612,7 @@ function rewriteDriveUrlsInContent(content) {
   };
   next.ninongs = mapSponsors(next.ninongs);
   next.ninangs = mapSponsors(next.ninangs);
+  if (next.heroPhoto) next.heroPhoto = normalizeImageUrl(next.heroPhoto);
 
   return next;
 }

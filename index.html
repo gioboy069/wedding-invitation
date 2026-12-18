@@ -4550,7 +4550,7 @@
       visibility: visible;
     }
   </style>
-  <link rel="stylesheet" href="/css/coastal.css?v=venue-frame-1" />
+  <link rel="stylesheet" href="/css/coastal.css?v=opening-photo-2" />
   <link rel="stylesheet" href="/css/modern-vintage.css?v=perf-1" />
   <link rel="stylesheet" href="/css/collage-rumble.css?v=nav-lightbox-2" />
 </head>
@@ -4687,18 +4687,22 @@
     <div class="hero-stage">
       <div class="torn-sheet">
         <figure class="polaroid">
-          <picture>
-            <source srcset="img/couple/where-love-felt-easy.webp" type="image/webp" />
+          <picture id="heroPolaroidPicture">
+            <source id="heroPolaroidSource" srcset="img/couple/where-love-felt-easy.webp" type="image/webp" />
             <img
               id="heroPolaroid"
               src="img/couple/where-love-felt-easy.jpg"
               alt="Gio Anthony and Augiela Shane"
-              width="1100"
-              height="1467"
+              width="682"
+              height="1024"
               decoding="async"
               fetchpriority="high"
             />
           </picture>
+          <figcaption class="polaroid-caption" id="heroPolaroidCaption" hidden>
+            <span class="polaroid-caption-line" id="heroPolaroidLine"></span>
+            <span class="polaroid-caption-sub" id="heroPolaroidSub" hidden></span>
+          </figcaption>
           <span class="polaroid-pearl" aria-hidden="true"></span>
         </figure>
       </div>
@@ -5994,6 +5998,25 @@
         grid.innerHTML = html;
       }
 
+      function applyHeroPolaroid(c) {
+        var stage = document.querySelector(".hero-stage");
+        var caption = document.getElementById("heroPolaroidCaption");
+        var line = document.getElementById("heroPolaroidLine");
+        var sub = document.getElementById("heroPolaroidSub");
+        var scale = Number(c && c.heroPhotoScale);
+        if (!isFinite(scale)) scale = 100;
+        scale = Math.max(70, Math.min(145, Math.round(scale)));
+        if (stage) stage.style.setProperty("--hero-photo-scale", String(scale / 100));
+        var words = String((c && c.heroCaption) || "").trim();
+        var small = String((c && c.heroCaptionSub) || "").trim();
+        if (line) line.textContent = words;
+        if (sub) {
+          sub.textContent = small;
+          sub.hidden = !small;
+        }
+        if (caption) caption.hidden = !words && !small;
+      }
+
       function applyPolaroids(photos, content) {
         var list = (photos || []).filter(function (item) {
           return String(item && item.type || "").toLowerCase() !== "video";
@@ -6005,9 +6028,16 @@
         var heroSrc = (content && content.heroPhoto) || (first && first.src);
         var heroAlt = (content && content.heroPhotoAlt) || (first && (first.alt || first.caption)) || "Gio Anthony and Augiela Shane";
         if (heroSrc && hero) {
-          hero.src = fastSrc(heroSrc, 1200);
+          var shown = fastSrc(heroSrc, 1400);
+          var source = document.getElementById("heroPolaroidSource");
+          if (source) {
+            if (/\.webp(\?|#|$)/i.test(shown)) source.srcset = shown;
+            else source.removeAttribute("srcset");
+          }
+          hero.src = shown;
           hero.alt = heroAlt;
         }
+        applyHeroPolaroid(content);
         if (second && second.src && foot) {
           foot.src = fastSrc(second.src, 900);
           foot.alt = second.alt || second.caption || "The couple";
@@ -6191,6 +6221,7 @@
 
       function applyContent(c) {
         if (!c) return;
+        applyHeroPolaroid(c);
         applyAppearance(c);
         applyTextFontSizes(c);
         window.__albumLook = c;
