@@ -77,7 +77,7 @@ Same Drive method works for **Admin → Details → timeline years**:
 3. For each year (2018, 2020, …), paste the Drive link into **Photo (Google Drive link or image URL)**
 4. Click **Save Details**
 
-The server converts Drive share links to viewable image URLs automatically. An uploaded GIF or photo is kept in Google Drive when Drive is connected, so a restart can put that file back. A story GIF is also turned into a small looping clip so phones can play it. That clip starts on its own when Our Story is opened, and it keeps looping.
+The server converts Drive share links to viewable image URLs automatically. An uploaded GIF or photo is kept in Google Drive when Drive is connected, so a restart can put that file back. A story GIF is also turned into a small looping clip so phones can play it. That clip starts on its own when Our Story is opened, and it keeps looping. The invitation page also carries the saved note under the envelope, so guests see that wording immediately.
 
 ## Attire photos (Google Drive)
 

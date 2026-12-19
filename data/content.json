@@ -145,24 +145,10 @@
   "weddingDaySubtitle": "",
   "weddingDayTimeline": [
     {
-      "time": "12:30 pm",
-      "title": "Ceremony doors open",
-      "text": "",
-      "icon": "doors",
-      "textFontSize": 16
-    },
-    {
-      "time": "1:00 pm",
+      "time": "2:00 pm",
       "title": "Wedding Ceremony",
       "text": "",
       "icon": "rings",
-      "textFontSize": 16
-    },
-    {
-      "time": "2:15 pm",
-      "title": "Refreshments & mingling",
-      "text": "",
-      "icon": "refreshments",
       "textFontSize": 16
     },
     {
@@ -180,63 +166,21 @@
       "textFontSize": 16
     },
     {
-      "time": "4:45 pm",
-      "title": "Welcome Family!",
-      "text": "",
-      "icon": "microphone",
-      "textFontSize": 16
-    },
-    {
-      "time": "5:00 pm",
-      "title": "Mr. & Mrs. arrive",
-      "text": "",
-      "icon": "couple",
-      "textFontSize": 16
-    },
-    {
-      "time": "5:30 pm",
+      "time": "6:00 pm",
       "title": "Dinner begins",
       "text": "",
       "icon": "dinner",
       "textFontSize": 16
     },
     {
-      "time": "7:00 pm",
-      "title": "Toasts & speeches",
-      "text": "",
-      "icon": "toasts",
-      "textFontSize": 16
-    },
-    {
-      "time": "7:45 pm",
-      "title": "Cake cutting",
-      "text": "",
-      "icon": "cake",
-      "textFontSize": 16
-    },
-    {
-      "time": "8:00 pm",
-      "title": "First Dance",
-      "text": "",
-      "icon": "dance",
-      "textFontSize": 16
-    },
-    {
-      "time": "8:15 pm",
-      "title": "Dancing Music",
-      "text": "",
-      "icon": "music",
-      "textFontSize": 16
-    },
-    {
-      "time": "10:00 pm",
+      "time": "07:00 pm",
       "title": "Farewell Mr. & Mrs.",
       "text": "",
       "icon": "car",
       "textFontSize": 16
     },
     {
-      "time": "11:30 pm",
+      "time": "07:30 pm",
       "title": "Good Night!",
       "text": "",
       "icon": "moon",
@@ -246,10 +190,10 @@
   "fontSerif": "Cormorant Garamond",
   "fontScript": "Allura",
   "fontSans": "Source Sans 3",
-  "calendarSpinMode": "tick",
+  "calendarSpinMode": "smooth",
   "calendarSpinSeconds": 60,
-  "calendarRingWidth": 7,
-  "envelopeAnimSpeed": 1,
+  "calendarRingWidth": 2,
+  "envelopeAnimSpeed": 1.75,
   "envelopeFontScript": "",
   "envelopeFontSans": "",
   "envelopeFontCard": "",
@@ -257,7 +201,7 @@
   "envelopeFontHint": "",
   "envelopeKicker": "A love letter from",
   "envelopeCardText": "You're Invited",
-  "envelopeHint": "Open",
+  "envelopeHint": "Tap the seal to open",
   "envelopeColorMode": "solid",
   "envelopeColor": "#93c4bc",
   "envelopeColorAlt": "#6ba7a0",

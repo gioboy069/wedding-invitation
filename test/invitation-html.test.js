@@ -25,6 +25,17 @@ test("the invitation HTML carries the saved story and reply date", () => {
   assert.match(html, /type="video\/mp4"/);
 });
 
+test("the invitation HTML carries the saved envelope note", () => {
+  const html = renderInvitationHtml(page, {
+    ...content,
+    envelopeHint: "Tap the seal to open",
+    envelopeKicker: "A love letter from",
+    envelopeCardText: "You're Invited",
+  });
+  assert.match(html, /id="envelopeHint">Tap the seal to open</);
+  assert.doesNotMatch(html, /id="envelopeHint">Open</);
+});
+
 test("a story GIF is served as a phone clip", () => {
   const html = renderInvitationHtml(page, {
     ...content,
