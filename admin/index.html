@@ -2885,7 +2885,7 @@
       function laceRingStops(width) {
         const n = Math.max(1, Math.min(10, Math.round(Number(width) || 7)));
         const band = 2 + (n - 1) * (12 / 9);
-        return { width: n, inner: 76 - band, outer: 76 };
+        return { width: n, inner: 66, outer: 66 + band };
       }
 
       function calendarRingWords(value) {

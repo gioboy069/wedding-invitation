@@ -6094,7 +6094,7 @@
         if (!isFinite(n)) n = 7;
         n = Math.max(1, Math.min(10, Math.round(n)));
         var band = 2 + (n - 1) * (12 / 9);
-        return { inner: 76 - band, outer: 76 };
+        return { inner: 66, outer: 66 + band };
       }
 
       function applyAppearance(c) {
