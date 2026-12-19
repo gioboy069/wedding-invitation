@@ -605,6 +605,16 @@
       margin-top: 0.5rem;
     }
 
+    .story-photo-upload {
+      display: block;
+      width: 100%;
+      margin: 0 0 0.85rem;
+    }
+
+    .timeline-editor input[type="file"] {
+      display: none;
+    }
+
     .upload-zone {
       border: 1px dashed rgba(95, 168, 184, 0.5);
       padding: 1.5rem;
@@ -1409,7 +1419,7 @@
             <input id="storyTitle" name="storyTitle" />
             <label for="storySubtitle">Subtitle</label>
             <textarea id="storySubtitle" name="storySubtitle"></textarea>
-            <p class="lead" style="font-size:0.8rem;margin-bottom:0.75rem;">Each year has its own photo. Upload a new one, or paste a Google Drive link (Anyone with the link), the same way as the opening photo. Save Details when it looks right. A Drive link stays after a restart. A file uploaded here can disappear if the server restarts.</p>
+            <p class="lead" style="font-size:0.8rem;margin-bottom:0.75rem;">Each year has an <strong>Upload photo</strong> button under its words. Use that, or paste a Google Drive link in the box below it. Then press Save Details. A Drive link stays after a restart. A file uploaded here can disappear if the server restarts.</p>
             <div id="timelineFields"></div>
             <button type="button" class="btn btn-ghost" id="addTimeline">Add timeline entry</button>
           </div>
@@ -2106,15 +2116,13 @@
             </div>
             <label>Text</label>
             <textarea data-field="text">${escapeHtml(t.text || "")}</textarea>
-            <label>Photo</label>
-            <input data-field="photo" type="text" value="${escapeAttr(t.photo || "")}" placeholder="Paste a Drive link, or upload below" />
-            <div data-story-preview style="margin:0.5rem 0 0.75rem;background:linear-gradient(145deg,rgba(183,212,230,0.28),rgba(220,200,170,0.22));padding:0.35rem;display:${t.photo ? "inline-block" : "none"}">
+            <div data-story-preview style="margin:0.15rem 0 0.75rem;background:linear-gradient(145deg,rgba(183,212,230,0.28),rgba(220,200,170,0.22));padding:0.35rem;display:${t.photo ? "inline-block" : "none"}">
               <img data-story-preview-img src="${escapeAttr(t.photo ? heroPhotoPreviewUrl(t.photo) : "")}" alt="" style="max-width:160px;max-height:160px;object-fit:cover;display:block;border:1px solid rgba(30,90,110,0.15)" onerror="this.style.display='none'" />
             </div>
-            <div style="display:flex;gap:0.5rem;align-items:center;margin:0.15rem 0 0.75rem;flex-wrap:wrap">
-              <input type="file" data-story-file accept="image/jpeg,image/png,image/webp,image/gif" style="flex:1;min-width:12rem" />
-              <button type="button" class="btn btn-ghost" data-upload-timeline>Upload photo</button>
-            </div>
+            <button type="button" class="btn btn-primary story-photo-upload" data-upload-timeline>Upload photo</button>
+            <input type="file" data-story-file accept="image/jpeg,image/png,image/webp,image/gif" />
+            <label>Or paste a Google Drive link</label>
+            <input data-field="photo" type="text" value="${escapeAttr(t.photo || "")}" placeholder="https://drive.google.com/file/d/xxxxx/view" />
             <label>Photo alt text</label>
             <input data-field="photoAlt" type="text" value="${escapeAttr(t.photoAlt || "")}" placeholder="2018 — First Glance" />
             <button type="button" class="btn btn-danger" data-remove-timeline="${i}">Remove</button>
@@ -2903,31 +2911,39 @@
         if (row) paintStoryPreview(row, e.target.value);
       });
 
+      async function uploadStoryPhoto(row, file) {
+        const uploadBtn = row.querySelector("[data-upload-timeline]");
+        const year = row.querySelector('[data-field="year"]')?.value.trim();
+        if (uploadBtn) uploadBtn.disabled = true;
+        const fd = new FormData();
+        fd.append("file", file);
+        try {
+          const res = await api("/api/admin/upload", { method: "POST", body: fd });
+          const photoInput = row.querySelector('[data-field="photo"]');
+          if (photoInput) photoInput.value = res.src;
+          paintStoryPreview(row, res.src);
+          toast(year ? "Photo uploaded for " + year + ". Save Details to put it on the story." : "Photo uploaded. Save Details to put it on the story.");
+        } catch (ex) {
+          toast(ex.message, true);
+        } finally {
+          if (uploadBtn) uploadBtn.disabled = false;
+        }
+      }
+
+      document.getElementById("timelineFields").addEventListener("change", (e) => {
+        if (!e.target.matches("[data-story-file]")) return;
+        const file = e.target.files && e.target.files[0];
+        const row = e.target.closest(".timeline-editor");
+        e.target.value = "";
+        if (!file || !row) return;
+        uploadStoryPhoto(row, file);
+      });
+
       document.getElementById("timelineFields").addEventListener("click", async (e) => {
         const uploadBtn = e.target.closest("[data-upload-timeline]");
         if (uploadBtn) {
           const row = uploadBtn.closest(".timeline-editor");
-          const fileInput = row?.querySelector("[data-story-file]");
-          if (!fileInput?.files?.[0]) {
-            toast("Choose a photo first", true);
-            return;
-          }
-          const year = row.querySelector('[data-field="year"]')?.value.trim();
-          uploadBtn.disabled = true;
-          const fd = new FormData();
-          fd.append("file", fileInput.files[0]);
-          try {
-            const res = await api("/api/admin/upload", { method: "POST", body: fd });
-            const photoInput = row.querySelector('[data-field="photo"]');
-            if (photoInput) photoInput.value = res.src;
-            paintStoryPreview(row, res.src);
-            fileInput.value = "";
-            toast(year ? "Photo uploaded for " + year + ". Save Details to put it on the story." : "Photo uploaded. Save Details to put it on the story.");
-          } catch (ex) {
-            toast(ex.message, true);
-          } finally {
-            uploadBtn.disabled = false;
-          }
+          row?.querySelector("[data-story-file]")?.click();
           return;
         }
         const btn = e.target.closest("[data-remove-timeline]");
