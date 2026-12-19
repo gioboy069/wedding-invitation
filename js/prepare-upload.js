@@ -1,23 +1,12 @@
 (function (root) {
-  var MAX_VIDEO_SECONDS = 60;
   var MAX_FILE_BYTES = 40 * 1024 * 1024;
   var PHOTO_EDGE = 3200;
   var PHOTO_QUALITY = 0.92;
 
-  function videoLength(file) {
-    return new Promise(function (resolve) {
-      var url = URL.createObjectURL(file);
-      var video = document.createElement("video");
-      function finish(value) {
-        URL.revokeObjectURL(url);
-        video.removeAttribute("src");
-        resolve(value);
-      }
-      video.preload = "metadata";
-      video.onloadedmetadata = function () { finish(Number(video.duration) || 0); };
-      video.onerror = function () { finish(0); };
-      video.src = url;
-    });
+  function looksLikeVideo(file) {
+    var type = String(file.type || "").toLowerCase();
+    var name = String(file.name || "").toLowerCase();
+    return type.indexOf("video/") === 0 || /\.(mp4|mov|webm|m4v)$/.test(name);
   }
 
   function isAppleTouch() {
@@ -62,16 +51,11 @@
 
   function prepareShareFile(file) {
     if (!file) return Promise.resolve(file);
-    if (file.size > MAX_FILE_BYTES) {
-      return Promise.reject(new Error("That file is too large for this site. Please use a photo or a video under 40 MB."));
+    if (looksLikeVideo(file)) {
+      return Promise.reject(new Error("Guests can share photos only. Please choose a photo."));
     }
-    if (String(file.type || "").indexOf("video/") === 0) {
-      return videoLength(file).then(function (seconds) {
-        if (seconds > MAX_VIDEO_SECONDS + 0.4) {
-          throw new Error("Videos can be up to 1 minute. Choose a shorter clip.");
-        }
-        return file;
-      });
+    if (file.size > MAX_FILE_BYTES) {
+      return Promise.reject(new Error("That photo is too large for this site. Please use a photo under 40 MB."));
     }
     if (String(file.type || "").indexOf("image/") === 0) return shrinkPhoto(file);
     return Promise.resolve(file);

@@ -22,6 +22,7 @@ import {
 } from "./lib/guest-names.js";
 import { guestAlbumAccess, guestAlbumDriveIds } from "./lib/guest-album-access.js";
 import { renderInvitationHtml } from "./lib/invitation-html.js";
+import { ensureStoryMotion, localGifPath } from "./lib/story-motion.js";
 
 async function prepareUpload(file) {
   const mod = await import("./lib/prepare-media.js");
@@ -426,6 +427,7 @@ const IMAGE_MIME = /^image\/(jpeg|png|webp|gif)$/;
 const VIDEO_MIME = /^video\/(mp4|webm|quicktime)$/;
 const HEIC_MIME = /^image\/(heic|heif|heic-sequence|heif-sequence)$/i;
 const GUEST_EXTS = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif", ".mp4", ".mov", ".webm"];
+const GUEST_PHOTO_EXTS = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif"];
 
 function guestMediaAllowed(file) {
   const mime = String(file?.mimetype || "").toLowerCase();
@@ -434,6 +436,22 @@ function guestMediaAllowed(file) {
   if (ext === ".heic" || ext === ".heif") return true;
   if ((mime === "" || mime === "application/octet-stream") && GUEST_EXTS.includes(ext)) return true;
   return false;
+}
+
+function guestPhotoAllowed(file) {
+  const mime = String(file?.mimetype || "").toLowerCase();
+  const ext = extname(file?.originalname || "").toLowerCase();
+  if (VIDEO_MIME.test(mime) || [".mp4", ".mov", ".webm", ".m4v"].includes(ext)) return false;
+  if (IMAGE_MIME.test(mime) || HEIC_MIME.test(mime)) return true;
+  if (ext === ".heic" || ext === ".heif") return true;
+  if ((mime === "" || mime === "application/octet-stream") && GUEST_PHOTO_EXTS.includes(ext)) return true;
+  return false;
+}
+
+function guestUploadIsVideo(file) {
+  const mime = String(file?.mimetype || "").toLowerCase();
+  const name = `${file?.originalname || ""} ${file?.filename || ""}`;
+  return mime.startsWith("video/") || isVideoSrc(name, mime);
 }
 
 function normalizeGuestMime(file) {
@@ -644,6 +662,36 @@ app.get(["/download", "/download.zip"], (_req, res) => {
   const zipPath = join(ROOT, "augiela-gio-wedding-invitation.zip");
   if (!existsSync(zipPath)) return res.status(404).send("ZIP not found");
   res.download(zipPath, "augiela-gio-wedding-invitation.zip");
+});
+
+app.get("/api/story-motion", async (req, res) => {
+  const src = String(req.query.src || "");
+  const gifPath = localGifPath(src, ROOT);
+  if (!gifPath) return res.status(400).json({ error: "That story clip could not be prepared." });
+  try {
+    if (src.includes("/uploads/") || src.startsWith("uploads/")) {
+      await keptUploads.restoreFile(basename(gifPath));
+    }
+    const mp4Path = existsSync(gifPath)
+      ? await ensureStoryMotion(gifPath)
+      : "";
+    const fallback = join(ROOT, "img", "story", "2025-the-proposal.mp4");
+    const playPath = mp4Path && existsSync(mp4Path) ? mp4Path : (existsSync(fallback) ? fallback : "");
+    if (!playPath) return res.status(404).json({ error: "That story clip is not on the site." });
+    if (mp4Path && basename(mp4Path).startsWith("photo-")) {
+      keptUploads.keepFile({
+        filename: basename(mp4Path),
+        path: mp4Path,
+        mimetype: "video/mp4",
+      }).catch(() => {});
+    }
+    res.setHeader("Cache-Control", "public, max-age=604800");
+    res.type("video/mp4");
+    res.sendFile(playPath);
+  } catch (err) {
+    console.error("Story clip conversion failed:", err.message);
+    res.status(502).json({ error: "That story clip could not be prepared for phones." });
+  }
 });
 
 app.use("/uploads", async (req, res, next) => {
@@ -1698,6 +1746,14 @@ app.put("/api/admin/album-look", requireAdmin, (req, res) => {
 app.post("/api/admin/upload", requireAdmin, upload.single("file"), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "No file uploaded" });
   const kept = await keptUploads.keepFile(req.file);
+  if (/\.gif$/i.test(req.file.filename)) {
+    ensureStoryMotion(req.file.path).then((mp4Path) => {
+      if (!mp4Path) return;
+      return keptUploads.keepFile({ filename: basename(mp4Path), path: mp4Path, mimetype: "video/mp4" });
+    }).catch((err) => {
+      console.error("Story GIF conversion failed:", err.message);
+    });
+  }
   res.json({ src: `/uploads/${req.file.filename}`, kept });
 });
 
@@ -2351,11 +2407,8 @@ const guestStorage = multer.diskStorage({
       ".gif": ".gif",
       ".heic": ".heic",
       ".heif": ".heif",
-      ".mp4": ".mp4",
-      ".webm": ".webm",
-      ".mov": ".mov",
     };
-    const safe = allowed[ext] || (VIDEO_MIME.test(file.mimetype) ? ".mp4" : ".jpg");
+    const safe = allowed[ext] || ".jpg";
     cb(null, `guest-${Date.now()}-${randomBytes(4).toString("hex")}${safe}`);
   },
 });
@@ -2364,8 +2417,8 @@ const guestUpload = multer({
   storage: guestStorage,
   limits: { fileSize: 40 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (guestMediaAllowed(file)) cb(null, true);
-    else cb(new Error("Only photo (JPEG/PNG/WebP/GIF/HEIF) or short video (MP4/WebM/MOV) uploads are allowed"));
+    if (guestPhotoAllowed(file)) cb(null, true);
+    else cb(new Error("Guests can share photos only. Please choose a JPEG, PNG, WebP, GIF, or HEIF photo."));
   },
 });
 
@@ -2510,6 +2563,13 @@ function rejectUpload(err, res) {
   return res.status(400).json({ error: err?.message || "That file could not be uploaded." });
 }
 
+function rejectGuestUpload(err, res) {
+  if (uploadTooLarge(err)) {
+    return res.status(413).json({ error: "That photo is too large for this site. Please use a photo under 40 MB." });
+  }
+  return res.status(400).json({ error: err?.message || "That photo could not be uploaded." });
+}
+
 function sortedGuestPosts(posts) {
   return posts.slice().sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
 }
@@ -2552,14 +2612,18 @@ function removeUpload(file) {
 }
 
 app.post("/api/guest-album", (req, res, next) => {
-  guestUpload.single("media")(req, res, (err) => (err ? rejectUpload(err, res) : next()));
+  guestUpload.single("media")(req, res, (err) => (err ? rejectGuestUpload(err, res) : next()));
 }, async (req, res) => {
   if (refuseClosedGuestAlbum(req, res)) {
     removeUpload(req.file);
     return;
   }
-  if (!req.file) return res.status(400).json({ error: "Choose a photo or video to share." });
+  if (!req.file) return res.status(400).json({ error: "Choose a photo to share." });
   normalizeGuestMime(req.file);
+  if (guestUploadIsVideo(req.file) || !guestPhotoAllowed(req.file)) {
+    removeUpload(req.file);
+    return res.status(400).json({ error: "Guests can share photos only. Please choose a JPEG, PNG, WebP, GIF, or HEIF photo." });
+  }
   const name = clipText(req.body?.name, 60);
   const caption = clipText(req.body?.caption, 240);
   if (name.length < 2) {
@@ -2572,7 +2636,6 @@ app.post("/api/guest-album", (req, res, next) => {
   }
   try {
     await prepareUpload(req.file);
-    const type = VIDEO_MIME.test(req.file.mimetype) || isVideoSrc(req.file.filename, req.file.mimetype) ? "video" : "photo";
     const driveId = await driveAlbum.uploadGuestFile({
       filePath: req.file.path,
       mimeType: req.file.mimetype,
@@ -2585,8 +2648,8 @@ app.post("/api/guest-album", (req, res, next) => {
     const post = {
       id: `p_${Date.now().toString(36)}${randomBytes(3).toString("hex")}`,
       album: "main",
-      type: type === "video" ? "video" : "photo",
-      src: `/api/media/drive/${driveId}${type === "video" ? "?type=video" : ""}`,
+      type: "photo",
+      src: `/api/media/drive/${driveId}`,
       driveId,
       name,
       caption,
@@ -3094,7 +3157,25 @@ restoreWeddingRecords().finally(() => {
     console.log(`Local preview: http://127.0.0.1:${PORT}`);
     console.log(`Admin dashboard: http://127.0.0.1:${PORT}/admin/`);
   });
-  keptUploads.syncUploads(readUploadRecords(DATA_DIR)).catch((err) => {
+  keptUploads.syncUploads(readUploadRecords(DATA_DIR)).then(() => prepareStoryMotion()).catch((err) => {
     console.error("Upload sync failed:", err.detail || err.message);
   });
 });
+
+async function prepareStoryMotion() {
+  const content = readJson("content.json", {});
+  const timeline = Array.isArray(content.timeline) ? content.timeline : [];
+  for (const item of timeline) {
+    const gifPath = localGifPath(item?.photo || "", ROOT);
+    if (!gifPath) continue;
+    try {
+      if (String(item.photo || "").includes("uploads/")) await keptUploads.restoreFile(basename(gifPath));
+      const mp4Path = await ensureStoryMotion(gifPath);
+      if (mp4Path && basename(mp4Path).startsWith("photo-")) {
+        await keptUploads.keepFile({ filename: basename(mp4Path), path: mp4Path, mimetype: "video/mp4" });
+      }
+    } catch (err) {
+      console.error("Story clip prepare failed:", err.message);
+    }
+  }
+}

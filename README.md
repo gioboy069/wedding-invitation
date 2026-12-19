@@ -49,7 +49,7 @@ Drive files stay permanent. If Render redeploys and clears `data/gallery.json`, 
 
 ## Guest album
 
-Guests post their own photos and videos from the celebration on the home **Gallery** page, under **Guest album**. iPhone photos, including HEIC, can be chosen in the photo picker while another device is uploading or downloading. The server turns those photos into the same 3200-pixel JPEG. There is one album. Photos are saved with a longest side of 3200 pixels as a JPEG at quality 90. A photo that is already that size and orientation is kept as uploaded. Videos can be up to 1 minute. The album is three rows that slide sideways. Sharer names are hidden on the public album and on guest downloads. Anyone can leave a heart or a haha, and download one file, a selection, or the whole album. The full-size Download button shows progress. A video shows how much is already loaded, and you can drag the line to move through it.
+Guests post their own photos from the celebration on the home **Gallery** page, under **Guest album**. Guest sharing accepts photos only. iPhone photos, including HEIC, can be chosen in the photo picker while another device is uploading or downloading. The server turns those photos into the same 3200-pixel JPEG. There is one album. Photos are saved with a longest side of 3200 pixels as a JPEG at quality 90. A photo that is already that size and orientation is kept as uploaded. The album is three rows that slide sideways. Sharer names are hidden on the public album and on guest downloads. Anyone can leave a heart or a haha, and download one file, a selection, or the whole album. The full-size Download button shows progress.
 
 The public album reads Google Drive about once a minute, so photos appear even after a fresh deploy. In **Admin → Overview → Backup**, download a JSON file of the invitation text, gallery, guest list, RSVPs, and album list. Upload that file to put them back after a crash. Photos and videos stay in Google Drive. When Drive is connected, the same backup is saved in the private **Wedding records** folder whenever something changes, and **Restore from Google Drive** loads it. A starter copy ships as `data/default-wedding-backup.json`. If the invitation, gallery, guest list, RSVPs, or album list is missing, the site fills it from that file.
 
@@ -77,7 +77,7 @@ Same Drive method works for **Admin → Details → timeline years**:
 3. For each year (2018, 2020, …), paste the Drive link into **Photo (Google Drive link or image URL)**
 4. Click **Save Details**
 
-The server converts Drive share links to viewable image URLs automatically. An uploaded GIF or photo is kept in Google Drive when Drive is connected, so a restart can put that file back.
+The server converts Drive share links to viewable image URLs automatically. An uploaded GIF or photo is kept in Google Drive when Drive is connected, so a restart can put that file back. A story GIF is also turned into a small looping clip so phones can play it.
 
 ## Attire photos (Google Drive)
 

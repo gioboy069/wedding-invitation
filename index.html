@@ -844,7 +844,8 @@
       margin-left: auto;
     }
 
-    .timeline-photo img {
+    .timeline-photo img,
+    .timeline-photo video {
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -5034,7 +5035,7 @@
     <div class="container">
       <p class="section-label reveal">Our Moments</p>
       <h2 class="section-title reveal reveal-delay-1">Prenup Gallery</h2>
-      <p class="section-subtitle reveal reveal-delay-2">Prenup moments on the line, then the photos and videos guests share from the day. Open one and it plays through — pause to linger, or zoom in closer.</p>
+      <p class="section-subtitle reveal reveal-delay-2">Prenup moments on the line, then the photos guests share from the day. Open one and it plays through — pause to linger, or zoom in closer.</p>
     </div>
     <div class="clothesline-shell reveal reveal-delay-1">
       <svg class="clothesline-wire" id="clotheslineWire" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true">
@@ -5066,8 +5067,8 @@
           <ellipse cx="62" cy="48" rx="11" ry="4.5" transform="rotate(25 62 48)" fill="currentColor" opacity="0.4"/>
         </svg>
         <div class="album-slide-bar">
-          <p class="album-share-note">Have a photo or a short video from the celebration? Add your name, a note if you like, and share it with Gio and Augiela. Videos can be up to 1 minute.</p>
-          <button type="button" class="album-share-open" id="albumShareOpen">Share a photo or video</button>
+          <p class="album-share-note">Have a photo from the celebration? Add your name, a note if you like, and share it with Gio and Augiela.</p>
+          <button type="button" class="album-share-open" id="albumShareOpen">Share a photo</button>
         </div>
         <div class="album-strip" id="guestAlbumStrip">
           <div class="album-collage" id="guestAlbumGrid" aria-live="polite"></div>
@@ -5095,14 +5096,14 @@
       <button type="button" class="album-share-close" id="albumShareClose" aria-label="Close">&times;</button>
       <form class="album-form" id="guestAlbumForm">
         <h3 id="albumShareTitle">Share a moment</h3>
-        <p>Everything is saved in the couple’s Google Drive and appears in the album right away. Choose one photo or video, or select many at once. Videos can be up to 1 minute.</p>
+        <p>Everything is saved in the couple’s Google Drive and appears in the album right away. Choose one photo, or select many at once.</p>
         <label class="form-label" for="guestAlbumName">Your name</label>
         <input class="form-input" id="guestAlbumName" name="name" maxlength="60" autocomplete="name" required placeholder="Maria Cruz" />
         <label class="form-label" for="guestAlbumCaption">Note</label>
         <input class="form-input" id="guestAlbumCaption" name="caption" maxlength="240" placeholder="The first dance" />
         <label class="album-file">
-          <input id="guestAlbumFile" name="media" type="file" accept="image/*,video/mp4,video/quicktime,video/webm,.heic,.heif,.mov" multiple />
-          <span id="guestAlbumFileLabel">Choose photos or videos</span>
+          <input id="guestAlbumFile" name="media" type="file" accept="image/*,.heic,.heif" multiple />
+          <span id="guestAlbumFileLabel">Choose photos</span>
         </label>
         <button class="form-submit" type="submit" id="guestAlbumSubmit">Share</button>
         <p class="album-status" id="guestAlbumStatus" role="status"></p>
@@ -6342,7 +6343,9 @@
             const photo = (item.photo || "").trim();
             const alt = escapeHtml(item.photoAlt || (year + (heading ? " — " + heading : "")));
             const photoHtml = photo
-              ? '<div class="timeline-photo"><img src="' + escapeHtml(fastSrc(photo, 900)) + '" alt="' + alt + '" loading="lazy" decoding="async" /></div>'
+              ? (isStoryMotion(photo)
+                ? '<div class="timeline-photo"><video src="' + escapeHtml(storyMotionSrc(photo)) + '" muted loop playsinline autoplay preload="metadata" aria-label="' + alt + '"></video></div>'
+                : '<div class="timeline-photo"><img src="' + escapeHtml(fastSrc(photo, 900)) + '" alt="' + alt + '" loading="lazy" decoding="async" /></div>')
               : '<div class="timeline-photo is-empty"><span class="timeline-photo-placeholder">Add photo<br />Admin → Details</span></div>';
 
             return '<article class="timeline-item reveal' + delay + '">' +
@@ -6354,6 +6357,31 @@
               '<div class="timeline-photo-side">' + photoHtml + '</div></article>';
           }).join("");
           observeReveals();
+          playStoryMotion();
+        }
+
+        function isStoryMotion(src) {
+          return /\.(gif|mp4)(?:[?#]|$)/i.test(String(src || "").trim());
+        }
+
+        function storyMotionSrc(src) {
+          var value = String(src || "").trim();
+          if (!value) return "";
+          if (/\.mp4(?:[?#]|$)/i.test(value)) return value;
+          if (/\.gif(?:[?#]|$)/i.test(value) && (/^\/?uploads\//i.test(value) || /^\/?img\/story\//i.test(value))) {
+            return "/api/story-motion?src=" + encodeURIComponent(value);
+          }
+          return value;
+        }
+
+        function playStoryMotion() {
+          document.querySelectorAll(".timeline-photo video").forEach(function (video) {
+            video.muted = true;
+            video.defaultMuted = true;
+            video.playsInline = true;
+            var start = video.play();
+            if (start && start.catch) start.catch(function () {});
+          });
         }
 
         function photoFrameValue(frame) {
@@ -8057,7 +8085,7 @@
       window.WeddingUI.closeGalleryLightbox = closeGalleryLightbox;
     })();
   </script>
-  <script src="/js/prepare-upload.js?v=5"></script>
-  <script src="/js/guest-album.js?v=album-access-1"></script>
+  <script src="/js/prepare-upload.js?v=photos-only-1"></script>
+  <script src="/js/guest-album.js?v=photos-only-1"></script>
 </body>
 </html>

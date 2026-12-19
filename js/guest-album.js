@@ -340,11 +340,11 @@
     var homeNote = document.getElementById("albumHomeNote");
     if (homeNote) {
       homeNote.textContent = visible.length
-        ? visible.length + (visible.length === 1 ? " moment" : " moments") + " from the day. View more to see the rest, or share a photo or video of your own."
-        : "No guest photos yet. Share a photo or a short video from the day.";
+        ? visible.length + (visible.length === 1 ? " moment" : " moments") + " from the day. View more to see the rest, or share a photo of your own."
+        : "No guest photos yet. Share a photo from the day.";
     }
     if (!visible.length) {
-      grid.innerHTML = '<p class="album-empty">Nothing in the album yet. Share a photo or video from the day.</p>';
+      grid.innerHTML = '<p class="album-empty">Nothing in the album yet. Share a photo from the day.</p>';
       syncDownloadBar(0);
       layoutAlbumLine();
       return;
@@ -1084,18 +1084,9 @@
     if (!form || !grid) return;
 
     function selectionLabel(list) {
-      if (!list || !list.length) return "Choose photos or videos";
+      if (!list || !list.length) return "Choose photos";
       if (list.length === 1) return list[0].name;
-      var photos = 0;
-      var videos = 0;
-      Array.prototype.forEach.call(list, function (item) {
-        if (String(item.type || "").indexOf("video/") === 0) videos += 1;
-        else photos += 1;
-      });
-      var parts = [];
-      if (photos) parts.push(photos + (photos === 1 ? " photo" : " photos"));
-      if (videos) parts.push(videos + (videos === 1 ? " video" : " videos"));
-      return parts.join(" and ") + " selected";
+      return list.length + " photos selected";
     }
 
     function notifyCouple(post, fields) {
@@ -1187,7 +1178,7 @@
       var submit = document.getElementById("guestAlbumSubmit");
       var chosen = pickedFiles.length ? pickedFiles.slice() : (file && file.files ? Array.prototype.slice.call(file.files) : []);
       if (!chosen.length) {
-        setStatus("Choose photos or videos first.", "error");
+        setStatus("Choose photos first.", "error");
         return;
       }
       var fields = {
@@ -1249,7 +1240,7 @@
         form.reset();
         pickedFiles = [];
         var label = document.getElementById("guestAlbumFileLabel");
-        if (label) label.textContent = "Choose photos or videos";
+        if (label) label.textContent = "Choose photos";
         await loadAlbum();
         var wasAside = shareAside;
         shareAside = false;

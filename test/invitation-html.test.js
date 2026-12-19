@@ -16,4 +16,15 @@ test("the invitation HTML carries the saved story and reply date", () => {
   assert.doesNotMatch(html, /May 1, 2027/);
   assert.doesNotMatch(html, /among the vines/);
   assert.match(html, /id="weddingDaySubtitle" hidden/);
+  assert.match(html, /img\/story\/2025-the-proposal\.mp4/);
+  assert.match(html, /<video[^>]+playsinline/);
+});
+
+test("a story GIF is served as a phone clip", () => {
+  const html = renderInvitationHtml(page, {
+    ...content,
+    timeline: [{ year: "2025", heading: "The Proposal", text: "Kaohsiung", photo: "/uploads/photo-1797699761801-ebe5632f.gif", photoAlt: "2025 — The Proposal" }],
+  });
+  assert.match(html, /\/api\/story-motion\?src=%2Fuploads%2Fphoto-1797699761801-ebe5632f\.gif/);
+  assert.doesNotMatch(html, /<img[^>]+photo-1797699761801-ebe5632f\.gif/);
 });

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Share a photo or video from Gio and Augiela's wedding." />
+  <meta name="description" content="Share a photo from Gio and Augiela's wedding." />
   <title>Share a moment — Gio &amp; Augiela</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -259,7 +259,7 @@
   <main>
     <p class="kicker">Gio &amp; Augiela</p>
     <h1>Share a moment</h1>
-    <p class="lede">February 18, 2027 · a photo or video from the day. Videos can be up to 1 minute.</p>
+    <p class="lede">February 18, 2027 · a photo from the day.</p>
     <p class="lede" id="shareClosed" hidden></p>
     <form id="shareForm">
       <label for="shareName">Your name</label>
@@ -267,8 +267,8 @@
       <label for="shareCaption">Note</label>
       <input id="shareCaption" name="caption" maxlength="240" placeholder="The first dance" />
       <label class="file">
-        <input id="shareFile" name="media" type="file" accept="image/*,video/mp4,video/quicktime,video/webm,.heic,.heif,.mov" multiple />
-        <span id="shareFileLabel">Take or choose photos and videos</span>
+        <input id="shareFile" name="media" type="file" accept="image/*,.heic,.heif" multiple />
+        <span id="shareFileLabel">Take or choose photos</span>
       </label>
       <button type="submit" id="shareSubmit">Share</button>
       <p class="status" id="shareStatus" role="status"></p>
@@ -277,7 +277,7 @@
     <div class="leave-layer" id="shareLeave" role="dialog" aria-modal="true" aria-labelledby="shareLeaveTitle" hidden>
       <div class="leave-card">
         <h2 id="shareLeaveTitle">Leave this page?</h2>
-        <p id="shareLeaveText">Your photos or videos are not shared yet. Stay to continue, or leave and lose this upload.</p>
+        <p id="shareLeaveText">Your photos are not shared yet. Stay to continue, or leave and lose this upload.</p>
         <div class="leave-actions">
           <button type="button" class="stay" id="shareStay">Stay</button>
           <button type="button" class="leave" id="shareLeaveBtn">Leave</button>
@@ -303,7 +303,7 @@
       <span id="shareBubbleLabel">0%</span>
     </div>
   </div>
-  <script src="/js/prepare-upload.js?v=5"></script>
+  <script src="/js/prepare-upload.js?v=photos-only-1"></script>
   <script>
     (function () {
       var form = document.getElementById("shareForm");
@@ -352,7 +352,7 @@
         leaveKind = kind || "link";
         document.getElementById("shareLeaveText").textContent = uploading
           ? "Sharing is still in progress. Stay to let it finish, or leave and stop it."
-          : "Your photos or videos are not shared yet. Stay to continue, or leave and lose this upload.";
+          : "Your photos are not shared yet. Stay to continue, or leave and lose this upload.";
         leaveLayer.hidden = false;
         leaveLayer.classList.add("is-on");
         document.getElementById("shareStay").focus();
@@ -368,7 +368,7 @@
         if (!needsGuard()) return;
         var message = uploading
           ? "Sharing is still in progress. Stay to let it finish."
-          : "Your photos or videos are not shared yet.";
+          : "Your photos are not shared yet.";
         event.preventDefault();
         event.returnValue = message;
         return message;
@@ -460,18 +460,9 @@
       }
 
       function selectionLabel(list) {
-        if (!list || !list.length) return "Take or choose photos and videos";
+        if (!list || !list.length) return "Take or choose photos";
         if (list.length === 1) return list[0].name;
-        var photos = 0;
-        var videos = 0;
-        Array.prototype.forEach.call(list, function (item) {
-          if (String(item.type || "").indexOf("video/") === 0) videos += 1;
-          else photos += 1;
-        });
-        var parts = [];
-        if (photos) parts.push(photos + (photos === 1 ? " photo" : " photos"));
-        if (videos) parts.push(videos + (videos === 1 ? " video" : " videos"));
-        return parts.join(" and ") + " selected";
+        return list.length + " photos selected";
       }
 
       file.addEventListener("click", function () {
@@ -557,7 +548,7 @@
         var submit = document.getElementById("shareSubmit");
         var chosen = pickedFiles.length ? pickedFiles.slice() : (file.files ? Array.prototype.slice.call(file.files) : []);
         if (!chosen.length) {
-          setStatus("Choose a photo or video first.", "error");
+          setStatus("Choose a photo first.", "error");
           return;
         }
         var fields = {
@@ -627,7 +618,7 @@
         event.preventDefault();
         form.reset();
         pickedFiles = [];
-        document.getElementById("shareFileLabel").textContent = "Take or choose photos and videos";
+        document.getElementById("shareFileLabel").textContent = "Take or choose photos";
         allowLeave = false;
         refreshStayNote();
         setStatus("");

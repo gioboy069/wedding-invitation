@@ -1712,7 +1712,7 @@
       <!-- Guest album -->
       <section class="panel" id="panel-album">
         <h2>Guest album</h2>
-        <p class="lead">Guest photos and videos are kept in one album in your Google Drive. Connecting, reconnecting, or refreshing loads whatever is already there.</p>
+        <p class="lead">Guest photos are kept in one album in your Google Drive. Guests share photos only. Connecting, reconnecting, or refreshing loads whatever is already there.</p>
         <div class="card" id="driveCard" style="margin-bottom:1.25rem">
           <h3>Google Drive</h3>
           <p class="lead" id="driveStatus">Checking the connection…</p>
@@ -1742,7 +1742,7 @@
         </div>
         <div class="card" style="margin-bottom:1.25rem">
           <h3>Guest upload code</h3>
-          <p class="lead">Print this for the tables. A guest who scans it opens a page where they can share a photo or video.</p>
+          <p class="lead">Print this for the tables. A guest who scans it opens a page where they can share a photo.</p>
           <p><img src="/share/qr.svg" alt="QR code that opens the guest upload page" width="180" height="180" style="background:#f7f5f1;border-radius:12px" /></p>
           <div class="toolbar" style="margin-bottom:0">
             <a class="btn btn-primary" href="/share-card" target="_blank" rel="noopener">Open printable card</a>
@@ -2264,7 +2264,8 @@
             <label>Text</label>
             <textarea data-field="text">${escapeHtml(t.text || "")}</textarea>
             <div data-story-preview style="margin:0.15rem 0 0.75rem;background:linear-gradient(145deg,rgba(183,212,230,0.28),rgba(220,200,170,0.22));padding:0.35rem;display:${t.photo ? "inline-block" : "none"}">
-              <img data-story-preview-img src="${escapeAttr(t.photo ? heroPhotoPreviewUrl(t.photo) : "")}" alt="" style="max-width:160px;max-height:160px;object-fit:cover;display:block;border:1px solid rgba(30,90,110,0.15)" onerror="this.style.display='none'" />
+              <img data-story-preview-img src="${escapeAttr(t.photo && !/\.(gif|mp4)(?:[?#]|$)/i.test(t.photo) ? heroPhotoPreviewUrl(t.photo) : "")}" alt="" style="max-width:160px;max-height:160px;object-fit:cover;display:block;border:1px solid rgba(30,90,110,0.15)" onerror="this.style.display='none'" />
+              <video data-story-preview-video muted loop playsinline autoplay preload="metadata" style="max-width:160px;max-height:160px;object-fit:cover;display:none;border:1px solid rgba(30,90,110,0.15)"></video>
             </div>
             <button type="button" class="btn btn-primary story-photo-upload" data-upload-timeline>Upload photo</button>
             <input type="file" data-story-file accept="image/jpeg,image/png,image/webp,image/gif" />
@@ -2276,6 +2277,9 @@
           </div>
         `).join("");
         wireTextareaFontSizes(wrap);
+        wrap.querySelectorAll(".timeline-editor").forEach((row) => {
+          paintStoryPreview(row, row.querySelector('[data-field="photo"]')?.value || "");
+        });
       }
 
       function renderVenues() {
@@ -3106,17 +3110,45 @@
         renderEntourageGroups();
       });
 
+      function storyPreviewSrc(raw) {
+        const photo = String(raw || "").trim();
+        if (/\.mp4(?:[?#]|$)/i.test(photo)) return heroPhotoPreviewUrl(photo);
+        if (/\.gif(?:[?#]|$)/i.test(photo) && (/^\/?uploads\//i.test(photo) || /^\/?img\/story\//i.test(photo))) {
+          return "/api/story-motion?src=" + encodeURIComponent(photo);
+        }
+        return heroPhotoPreviewUrl(photo);
+      }
+
       function paintStoryPreview(row, raw) {
         const box = row.querySelector("[data-story-preview]");
         const img = row.querySelector("[data-story-preview-img]");
+        const video = row.querySelector("[data-story-preview-video]");
         const photo = String(raw || "").trim();
         if (!box || !img) return;
         if (!photo) {
           box.style.display = "none";
           img.removeAttribute("src");
+          if (video) {
+            video.pause();
+            video.removeAttribute("src");
+            video.style.display = "none";
+          }
           return;
         }
         box.style.display = "inline-block";
+        if (video && /\.(gif|mp4)(?:[?#]|$)/i.test(photo)) {
+          img.style.display = "none";
+          img.removeAttribute("src");
+          video.style.display = "block";
+          video.src = storyPreviewSrc(photo);
+          video.play().catch(() => {});
+          return;
+        }
+        if (video) {
+          video.pause();
+          video.removeAttribute("src");
+          video.style.display = "none";
+        }
         img.style.display = "block";
         img.src = heroPhotoPreviewUrl(photo);
       }
