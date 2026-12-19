@@ -20,6 +20,7 @@ import {
   namesMatch,
 } from "./lib/guest-names.js";
 import { guestAlbumAccess, guestAlbumDriveIds } from "./lib/guest-album-access.js";
+import { renderInvitationHtml } from "./lib/invitation-html.js";
 
 async function prepareUpload(file) {
   const mod = await import("./lib/prepare-media.js");
@@ -651,7 +652,12 @@ app.use("/uploads", express.static(UPLOAD_DIR, {
 
 // Admin dashboard — explicit routes so /admin and /admin/ always work on Render
 const adminIndex = join(ROOT, "admin", "index.html");
-app.get(["/admin", "/admin/"], (_req, res) => {
+function hideAdminFromSearch(_req, res, next) {
+  res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
+  next();
+}
+
+app.get(["/admin", "/admin/"], hideAdminFromSearch, (_req, res) => {
   if (!existsSync(adminIndex)) {
     return res.status(404).type("text").send(
       "Admin page not found. Make sure the admin/index.html folder was uploaded to your GitHub repo, then redeploy on Render."
@@ -660,7 +666,7 @@ app.get(["/admin", "/admin/"], (_req, res) => {
   res.setHeader("Cache-Control", "no-cache");
   res.sendFile(adminIndex);
 });
-app.use("/admin", express.static(join(ROOT, "admin"), {
+app.use("/admin", hideAdminFromSearch, express.static(join(ROOT, "admin"), {
   maxAge: "1h",
   etag: true,
 }));
@@ -720,18 +726,27 @@ function sendInvitationCard(req, res, pagePath) {
 }
 
 // A new address. Messenger keeps the blank card it saved for the homepage.
+function sendInvitationPage(_req, res) {
+  const html = readFileSync(join(ROOT, "index.html"), "utf8");
+  const content = readJson("content.json", {});
+  res.setHeader("Cache-Control", "no-cache");
+  res.type("html").send(renderInvitationHtml(html, content));
+}
+
 app.get(["/invite", "/invite/"], (req, res) => {
   if (LINK_PREVIEW_BOT.test(String(req.get("user-agent") || ""))) {
     sendInvitationCard(req, res, "/invite");
     return;
   }
-  res.setHeader("Cache-Control", "public, max-age=60");
-  res.sendFile(join(ROOT, "index.html"));
+  sendInvitationPage(req, res);
 });
 
 app.get(["/", "/index.html"], (req, res, next) => {
-  if (!LINK_PREVIEW_BOT.test(String(req.get("user-agent") || ""))) return next();
-  sendInvitationCard(req, res, "/");
+  if (LINK_PREVIEW_BOT.test(String(req.get("user-agent") || ""))) {
+    sendInvitationCard(req, res, "/");
+    return;
+  }
+  sendInvitationPage(req, res);
 });
 
 app.use(express.static(ROOT, {
@@ -794,6 +809,9 @@ app.get("/api/gallery", (_req, res) => {
 });
 
 app.post("/api/rsvp", async (req, res) => {
+  if (!allowGuestAction(req, "rsvp", 8, 60 * 60 * 1000)) {
+    return res.status(429).json({ error: "Too many RSVP attempts. Wait a little while and try again." });
+  }
   const { name, firstName, surname, attendance, message, companions, guestId } = req.body || {};
   const person = parsePersonName(name, firstName, surname);
   if (!person.surname || !person.firstName) {
@@ -1044,6 +1062,9 @@ function findExistingRsvp(rsvps, person, guestId) {
 
 // Public guest name search for RSVP typeahead (does not dump the full list)
 app.get("/api/guests/search", (req, res) => {
+  if (!allowGuestAction(req, "guest-search", 40, 10 * 60 * 1000)) {
+    return res.status(429).json({ error: "Too many name searches. Wait a few minutes and try again.", matches: [] });
+  }
   const query = trimNamePart(req.query.q || req.query.name || "");
   if (normalizeGuestName(query).length < 2) {
     return res.json({ matches: [] });
@@ -1062,6 +1083,9 @@ app.get("/api/guests/search", (req, res) => {
 
 // Public guest lookup for RSVP form (does not expose full list)
 app.get("/api/guests/lookup", (req, res) => {
+  if (!allowGuestAction(req, "guest-lookup", 30, 10 * 60 * 1000)) {
+    return res.status(429).json({ error: "Too many name checks. Wait a few minutes and try again.", matched: false, alreadySubmitted: false });
+  }
   const person = parsePersonName(
     req.query.name,
     req.query.firstName,
