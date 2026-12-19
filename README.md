@@ -53,7 +53,7 @@ Guests post their own photos and videos from the celebration on the home **Galle
 
 The public album reads Google Drive about once a minute, so photos appear even after a fresh deploy. In **Admin → Overview → Backup**, download a JSON file of the invitation text, gallery, guest list, RSVPs, and album list. Upload that file to put them back after a crash. Photos and videos stay in Google Drive. When Drive is connected, the same backup is saved in the private **Wedding records** folder whenever something changes, and **Restore from Google Drive** loads it. A starter copy ships as `data/default-wedding-backup.json`. If the invitation, gallery, guest list, RSVPs, or album list is missing, the site fills it from that file.
 
-In **Admin → Guest album**, connect Google Drive, search, view a photo or video, select and delete, or download a ZIP. Connecting, reconnecting, or pressing Refresh reads the files already in Drive. A new share also emails `gomez.wed2027@gmail.com`.
+In **Admin → Guest album**, **Open for guests** turns the public album and guest sharing on or off. While it is closed, guests cannot see the photos, share, or use the table QR page. If it is still closed on the wedding day, it opens on its own. You can open it early, or turn automatic opening off. The same section can connect Google Drive, search, view a photo or video, select and delete, or download a ZIP. Connecting, reconnecting, or pressing Refresh reads the files already in Drive. A new share also emails `gomez.wed2027@gmail.com`.
 
 Guests can also open a short upload page at `/share`. **Admin → Guest album** shows a QR code for that page, and `/share-card` is the printable table card. On the live site the code points at `https://wedding-invitation-gomez-2027.onrender.com/share`.
 

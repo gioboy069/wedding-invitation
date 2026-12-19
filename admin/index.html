@@ -433,6 +433,24 @@
       accent-color: var(--sage);
     }
 
+    .album-access-choice {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      margin: 0.55rem 0 0;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      color: var(--deep, #0d2b45);
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .album-access-choice input {
+      margin-top: 0.2rem;
+      width: 1.05rem;
+      height: 1.05rem;
+      accent-color: #1e5a6e;
+    }
+
     .album-look-card input[type="range"] {
       margin: 0 0 0.85rem;
       padding: 0;
@@ -1712,6 +1730,16 @@
           </div>
         </div>
         <div class="card" style="margin-bottom:1.25rem">
+          <h3>Open for guests</h3>
+          <p class="lead" id="albumAccessStatus">Checking whether guests can see the album…</p>
+          <label class="album-access-choice"><input type="checkbox" id="guestAlbumOpen" /> Open the guest album and sharing now</label>
+          <label class="album-access-choice"><input type="checkbox" id="guestAlbumAutoOpen" checked /> If it is still closed, open it on the wedding day</label>
+          <p class="lead">Until it is open, guests cannot see the photos, share a photo, or use the table QR page. You can still manage the album here.</p>
+          <div class="toolbar" style="margin:0.85rem 0 0">
+            <button type="button" class="btn btn-primary" id="saveAlbumAccess">Save album access</button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:1.25rem">
           <h3>Guest upload code</h3>
           <p class="lead">Print this for the tables. A guest who scans it opens a page where they can share a photo or video.</p>
           <p><img src="/share/qr.svg" alt="QR code that opens the guest upload page" width="180" height="180" style="background:#f7f5f1;border-radius:12px" /></p>
@@ -2484,6 +2512,22 @@
         syncEnvelopeAdminUI();
         wireTextareaFontSizes();
         paintAlbumLook();
+        paintAlbumAccess();
+      }
+
+      function paintAlbumAccess(access) {
+        const openEl = document.getElementById("guestAlbumOpen");
+        const autoEl = document.getElementById("guestAlbumAutoOpen");
+        const status = document.getElementById("albumAccessStatus");
+        const manualOpen = access ? access.manualOpen === true : content.guestAlbumOpen === true;
+        const autoOpen = access ? access.autoOpen !== false : content.guestAlbumAutoOpen !== false;
+        if (openEl) openEl.checked = manualOpen;
+        if (autoEl) autoEl.checked = autoOpen;
+        if (!status) return;
+        if (access?.reason === "manual") status.textContent = "Open now. Guests can see the album and share photos.";
+        else if (access?.reason === "wedding-day") status.textContent = "Open because the wedding day has started. Guests can see the album and share photos.";
+        else if (autoOpen) status.textContent = "Closed. Guests cannot see the album or share yet. It opens on " + (access?.opensOn || content.weddingDateDisplay || "the wedding day") + " if you leave automatic opening on.";
+        else status.textContent = "Closed. Guests cannot see the album or share. Automatic opening is off.";
       }
 
       function albumSizeWord(value) {
@@ -4188,6 +4232,7 @@
         rsvps = await api("/api/admin/rsvps");
         guests = await api("/api/admin/guests");
         fillContentForm();
+        try { paintAlbumAccess(await api("/api/admin/album-access")); } catch (ex) { paintAlbumAccess(); }
         renderGalleryAdmin();
         renderGuests();
         renderRsvps();
@@ -4235,6 +4280,27 @@
       if (!albumLookFrame) albumLookFrame = requestAnimationFrame(tickAlbumLook);
       document.getElementById("albumPreviewSize")?.addEventListener("input", syncAlbumLookDemo);
       document.getElementById("albumSlideSpeed")?.addEventListener("input", syncAlbumLookDemo);
+      document.getElementById("saveAlbumAccess")?.addEventListener("click", async () => {
+        const button = document.getElementById("saveAlbumAccess");
+        button.disabled = true;
+        try {
+          const result = await api("/api/admin/album-access", {
+            method: "PUT",
+            body: JSON.stringify({
+              guestAlbumOpen: document.getElementById("guestAlbumOpen").checked,
+              guestAlbumAutoOpen: document.getElementById("guestAlbumAutoOpen").checked,
+            }),
+          });
+          content.guestAlbumOpen = result.manualOpen;
+          content.guestAlbumAutoOpen = result.autoOpen;
+          paintAlbumAccess(result);
+          toast(result.open ? "Guest album is open" : "Guest album is closed");
+        } catch (ex) {
+          toast(ex.message, true);
+        } finally {
+          button.disabled = false;
+        }
+      });
       document.getElementById("saveAlbumLook")?.addEventListener("click", async () => {
         const button = document.getElementById("saveAlbumLook");
         button.disabled = true;

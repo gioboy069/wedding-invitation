@@ -19,6 +19,7 @@ import {
   hydratePerson,
   namesMatch,
 } from "./lib/guest-names.js";
+import { guestAlbumAccess, guestAlbumDriveIds } from "./lib/guest-album-access.js";
 
 async function prepareUpload(file) {
   const mod = await import("./lib/prepare-media.js");
@@ -1616,6 +1617,34 @@ function clampAlbumNumber(value, min, max, fallback) {
   return Math.min(max, Math.max(min, n));
 }
 
+function currentGuestAlbumAccess() {
+  return guestAlbumAccess(readJson("content.json", {}));
+}
+
+function refuseClosedGuestAlbum(req, res) {
+  const access = currentGuestAlbumAccess();
+  if (access.open) return false;
+  res.status(403).json({ error: access.message || "The guest album is closed for now." });
+  return true;
+}
+
+function adminSessionOpen(req) {
+  const token = getSessionToken(req);
+  return Boolean(token && sessions.has(token));
+}
+
+app.get("/api/admin/album-access", requireAdmin, (_req, res) => {
+  res.json(currentGuestAlbumAccess());
+});
+
+app.put("/api/admin/album-access", requireAdmin, (req, res) => {
+  const content = readJson("content.json", {});
+  content.guestAlbumOpen = req.body?.guestAlbumOpen === true;
+  content.guestAlbumAutoOpen = req.body?.guestAlbumAutoOpen !== false;
+  writeJson("content.json", content);
+  res.json({ ok: true, ...guestAlbumAccess(content) });
+});
+
 app.put("/api/admin/album-look", requireAdmin, (req, res) => {
   const content = readJson("content.json", {});
   content.albumPreviewSize = Math.round(clampAlbumNumber(req.body?.albumPreviewSize, 96, 240, 168));
@@ -1946,6 +1975,12 @@ app.get("/api/media/drive/:id", async (req, res) => {
   const id = String(req.params.id || "").trim();
   if (!/^[a-zA-Z0-9_-]{10,}$/.test(id)) {
     return res.status(400).type("text").send("Invalid Drive file id");
+  }
+  if (!currentGuestAlbumAccess().open && !adminSessionOpen(req)) {
+    const guestIds = guestAlbumDriveIds(readGuestAlbum());
+    if (guestIds.has(id)) {
+      return res.status(404).type("text").send("That moment is not in the public album yet.");
+    }
   }
 
   const preferVideo = String(req.query.type || "").toLowerCase() === "video";
@@ -2441,6 +2476,16 @@ function sortedGuestPosts(posts) {
 
 app.get("/api/guest-album", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
+  const access = currentGuestAlbumAccess();
+  if (!access.open) {
+    return res.json({
+      open: false,
+      message: access.message,
+      opensOn: access.opensOn,
+      albums: [],
+      posts: [],
+    });
+  }
   try {
     await Promise.race([
       refreshGuestAlbumFromDrive(false),
@@ -2453,6 +2498,9 @@ app.get("/api/guest-album", async (req, res) => {
   const tokenHash = readGuestToken(req);
   const posts = sortedGuestPosts(album.posts);
   res.json({
+    open: true,
+    message: "",
+    opensOn: access.opensOn,
     albums: [{ id: "main", label: GUEST_ALBUM_LABEL, count: posts.length }],
     posts: posts.map((post) => publicGuestPost(post, tokenHash)),
   });
@@ -2466,6 +2514,10 @@ function removeUpload(file) {
 app.post("/api/guest-album", (req, res, next) => {
   guestUpload.single("media")(req, res, (err) => (err ? rejectUpload(err, res) : next()));
 }, async (req, res) => {
+  if (refuseClosedGuestAlbum(req, res)) {
+    removeUpload(req.file);
+    return;
+  }
   if (!req.file) return res.status(400).json({ error: "Choose a photo or video to share." });
   normalizeGuestMime(req.file);
   const name = clipText(req.body?.name, 60);
@@ -2518,6 +2570,7 @@ app.post("/api/guest-album", (req, res, next) => {
 });
 
 function toggleGuestReaction(req, res, field) {
+  if (refuseClosedGuestAlbum(req, res)) return;
   if (!allowGuestAction(req, field, 80, 60 * 60 * 1000)) {
     return res.status(429).json({ error: "Too many reactions. Try again in a little while." });
   }
@@ -2536,6 +2589,7 @@ app.post("/api/guest-album/:id/heart", (req, res) => toggleGuestReaction(req, re
 app.post("/api/guest-album/:id/laugh", (req, res) => toggleGuestReaction(req, res, "laughs"));
 
 app.get("/api/guest-album/:id/file", async (req, res) => {
+  if (refuseClosedGuestAlbum(req, res)) return;
   if (!allowGuestAction(req, "download", 120, 60 * 60 * 1000)) {
     return res.status(429).json({ error: "Too many downloads. Try again in a little while." });
   }
@@ -2582,6 +2636,7 @@ app.get("/api/guest-album/:id/file", async (req, res) => {
 });
 
 app.post("/api/guest-album/download", async (req, res) => {
+  if (refuseClosedGuestAlbum(req, res)) return;
   if (!allowGuestAction(req, "download-zip", 12, 60 * 60 * 1000)) {
     return res.status(429).json({ error: "Too many downloads. Try again in a little while." });
   }

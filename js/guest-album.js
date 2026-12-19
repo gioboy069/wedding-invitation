@@ -311,9 +311,29 @@
     albumLine.raf = requestAnimationFrame(albumLineTick);
   }
 
+  var albumOpen = true;
+
+  function applyAlbumAccess(data) {
+    albumOpen = data && data.open !== false;
+    var home = document.getElementById("album");
+    var closedNote = document.getElementById("albumClosedNote");
+    if (home) home.classList.toggle("is-closed", !albumOpen);
+    if (closedNote) {
+      closedNote.hidden = albumOpen;
+      if (!albumOpen) closedNote.textContent = data.message || "The guest album is closed for now.";
+    }
+    if (!albumOpen) {
+      posts = [];
+      var share = document.getElementById("albumShare");
+      if (share) share.hidden = true;
+      closeViewer();
+    }
+  }
+
   function renderGrid() {
     var grid = document.getElementById("guestAlbumGrid");
     if (!grid) return;
+    if (!albumOpen) return;
     var visible = postsForActive();
     grid.classList.toggle("is-selecting", selecting);
     grid.classList.toggle("is-empty", !visible.length);
@@ -391,6 +411,8 @@
     var response = await fetch("/api/guest-album", { headers: albumHeaders(), cache: "no-store" });
     var data = await response.json().catch(function () { return {}; });
     if (!response.ok) throw new Error(data.error || "The album could not be loaded.");
+    applyAlbumAccess(data);
+    if (!albumOpen) return;
     posts = Array.isArray(data.posts) ? data.posts : [];
     render();
   }
@@ -400,13 +422,21 @@
     var response = await fetch("/api/guest-album", { headers: albumHeaders(), cache: "no-store" });
     var data = await response.json().catch(function () { return {}; });
     if (!response.ok) return;
+    var wasOpen = albumOpen;
+    applyAlbumAccess(data);
+    if (!albumOpen) return;
+    if (!wasOpen) {
+      posts = Array.isArray(data.posts) ? data.posts : [];
+      render();
+      return;
+    }
     var next = Array.isArray(data.posts) ? data.posts : [];
     if (albumSignature(next) === albumSignature(posts)) return;
     var openId = viewerId;
-    var wasOpen = albumReelOpen();
+    var reelWasOpen = albumReelOpen();
     posts = next;
     render();
-    if (!wasOpen) return;
+    if (!reelWasOpen) return;
     var index = albumReelList().findIndex(function (item) { return item.id === openId; });
     if (index < 0) closeViewer();
     else if (index !== reelIndex) showAlbumReel(index, false);
@@ -1528,7 +1558,10 @@
 
     var shareOpen = document.getElementById("albumShareOpen");
     var shareClose = document.getElementById("albumShareClose");
-    if (shareOpen) shareOpen.addEventListener("click", function () { setShareOpen(true); });
+    if (shareOpen) shareOpen.addEventListener("click", function () {
+      if (!albumOpen) return;
+      setShareOpen(true);
+    });
     if (shareClose) shareClose.addEventListener("click", function () { setShareOpen(false); });
     if (shareLayer) {
       shareLayer.addEventListener("click", function (event) {

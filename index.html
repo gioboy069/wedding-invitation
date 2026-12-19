@@ -2049,6 +2049,24 @@
     .album-sprig.is-bottom { left: -0.6rem; bottom: -0.8rem; width: 8rem; transform: rotate(-18deg); color: #8fa07a; }
     .album-sprig.is-bloom { right: 8%; bottom: 6%; width: 4.2rem; color: #c4a27a; }
 
+    @media (max-width: 720px) {
+      .album-home-board .album-sprig.is-top { display: none; }
+    }
+
+    .album-home.is-closed .album-home-board,
+    .album-home.is-closed .album-more,
+    .album-home.is-closed .album-toolbar,
+    .album-home.is-closed .album-download-panel,
+    .album-home.is-closed #albumBarStatus,
+    .album-home.is-closed #albumHomeNote {
+      display: none;
+    }
+    .album-closed-note {
+      max-width: 28rem;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
     .album-strip {
       position: relative;
       z-index: 1;
@@ -5128,6 +5146,7 @@
         <p class="section-label">Guest album</p>
         <h3 class="section-title gallery-part-title">From the celebration</h3>
         <p class="section-subtitle album-home-note" id="albumHomeNote">A few moments from the day are on the line. View more to see the rest of the album.</p>
+        <p class="section-subtitle album-closed-note" id="albumClosedNote" hidden>The guest album opens on the wedding day.</p>
       </div>
       <div class="album-board album-home-board">
         <svg class="album-sprig is-top" viewBox="0 0 120 90" aria-hidden="true">
@@ -7133,6 +7152,7 @@
             .then(function (content) {
               applyContent(content);
               applyPolaroids(latestGallery, content);
+              if (window.WeddingUI && window.WeddingUI.refreshGuestAlbum) window.WeddingUI.refreshGuestAlbum();
             })
             .catch(function () {});
         }
@@ -8128,6 +8148,6 @@
     })();
   </script>
   <script src="/js/prepare-upload.js?v=5"></script>
-  <script src="/js/guest-album.js?v=37"></script>
+  <script src="/js/guest-album.js?v=album-access-1"></script>
 </body>
 </html>

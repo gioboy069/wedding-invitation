@@ -260,6 +260,7 @@
     <p class="kicker">Gio &amp; Augiela</p>
     <h1>Share a moment</h1>
     <p class="lede">February 18, 2027 · a photo or video from the day. Videos can be up to 1 minute.</p>
+    <p class="lede" id="shareClosed" hidden></p>
     <form id="shareForm">
       <label for="shareName">Your name</label>
       <input id="shareName" name="name" maxlength="60" autocomplete="name" required placeholder="Maria Cruz" />
@@ -418,6 +419,24 @@
       document.addEventListener("keydown", function (event) {
         if (event.key === "Escape" && leaveLayer.classList.contains("is-on")) closeLeaveNote();
       });
+
+      fetch("/api/guest-album", { cache: "no-store" })
+        .then(function (response) { return response.json(); })
+        .then(function (data) {
+          if (!data || data.open !== false) return;
+          var form = document.getElementById("shareForm");
+          var closed = document.getElementById("shareClosed");
+          if (form) form.hidden = true;
+          var lede = document.querySelector(".lede");
+          if (lede) lede.hidden = true;
+          var title = document.querySelector("h1");
+          if (title) title.textContent = "Guest album";
+          if (closed) {
+            closed.hidden = false;
+            closed.textContent = data.message || "The guest album is closed for now.";
+          }
+        })
+        .catch(function () {});
 
       function guestToken() {
         var key = "wedding-guest-album";
