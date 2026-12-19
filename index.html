@@ -4127,7 +4127,7 @@
     }
 
     .env-card-monogram {
-      font-family: var(--font-serif);
+      font-family: var(--env-font-card, var(--font-serif));
       font-size: clamp(1.6rem, 4.5vw, 2.1rem);
       color: var(--env-teal-ink);
       line-height: 1;
@@ -4140,6 +4140,7 @@
     }
 
     .env-card-text {
+      font-family: var(--env-font-card-label, var(--font-sans));
       font-size: 0.55rem;
       letter-spacing: 0.28em;
       text-transform: uppercase;
@@ -4421,6 +4422,7 @@
 
     .envelope-hint {
       margin-top: 1.75rem;
+      font-family: var(--env-font-hint, var(--font-sans));
       font-size: 0.62rem;
       font-weight: 500;
       letter-spacing: 0.28em;
@@ -4514,8 +4516,10 @@
 
     .envelope-intro.opening .envelope-hint,
     .envelope-intro.revealed .envelope-hint {
+      animation: none;
       opacity: 0;
-      transition: opacity 0.3s;
+      visibility: hidden;
+      transition: none;
     }
 
     @media (max-width: 640px) {
@@ -4565,9 +4569,9 @@
       visibility: visible;
     }
   </style>
-  <link rel="stylesheet" href="/css/coastal.css?v=opening-photo-3" />
+  <link rel="stylesheet" href="/css/coastal.css?v=envelope-fonts-1" />
   <link rel="stylesheet" href="/css/modern-vintage.css?v=perf-1" />
-  <link rel="stylesheet" href="/css/collage-rumble.css?v=nav-lightbox-2" />
+  <link rel="stylesheet" href="/css/collage-rumble.css?v=envelope-fonts-1" />
 </head>
 <body class="intro-locked">
 
@@ -4635,7 +4639,7 @@
           <div class="env-back"></div>
           <div class="env-card" aria-hidden="true">
             <p class="env-card-monogram" id="envMonogram">G <span>&</span> A</p>
-            <p class="env-card-text">You're Invited</p>
+            <p class="env-card-text" id="envCardText">You're Invited</p>
           </div>
           <div class="env-front"></div>
           <div class="env-bottom" aria-hidden="true"></div>
@@ -4643,7 +4647,7 @@
           <div class="env-flap">
             <div class="env-flap-face" aria-hidden="true"></div>
             <div class="env-flap-copy">
-              <p class="env-flap-kicker">A love letter from</p>
+              <p class="env-flap-kicker" id="envFlapKicker">A love letter from</p>
               <p class="env-flap-names" id="envFlapNames">Gio &amp; Augiela</p>
             </div>
             <div class="env-seal" aria-hidden="true" id="envSeal">
@@ -5600,6 +5604,12 @@
         sessionStorage.setItem("invitation-opened", "1");
         envelopeIntro.classList.add("opening");
         document.body.classList.add("intro-open");
+        var hint = document.getElementById("envelopeHint");
+        if (hint) {
+          hint.style.animation = "none";
+          hint.style.opacity = "0";
+          hint.style.visibility = "hidden";
+        }
 
         setTimeout(playHeroMotion, Math.round(2200 * introAnimScale()));
 
@@ -6079,6 +6089,14 @@
         }
       }
 
+      function laceRingStops(width) {
+        var n = Number(width);
+        if (!isFinite(n)) n = 7;
+        n = Math.max(1, Math.min(10, Math.round(n)));
+        var band = 2 + (n - 1) * (12 / 9);
+        return { inner: 69 - band / 2, outer: 69 + band / 2 };
+      }
+
       function applyAppearance(c) {
         if (!c) return;
         var root = document.documentElement;
@@ -6151,6 +6169,9 @@
         if (seconds > 300) seconds = 300;
         var mode = c.calendarSpinMode || "tick";
         var disk = document.querySelector(".lace-disk");
+        var ring = laceRingStops(c.calendarRingWidth);
+        root.style.setProperty("--lace-ring-inner", ring.inner + "%");
+        root.style.setProperty("--lace-ring-outer", ring.outer + "%");
         root.style.setProperty("--lace-spin-duration", seconds + "s");
         if (mode === "off") {
           root.style.setProperty("--lace-spin-timing", "linear");
@@ -6163,10 +6184,14 @@
           if (disk) disk.classList.remove("lace-spin-off");
         }
 
-        applyEnvelopeAppearance(c, SCRIPT_STACK, SANS_STACK, FONT_HREF);
+        applyEnvelopeAppearance(c, SERIF_STACK, SCRIPT_STACK, SANS_STACK, FONT_HREF);
       }
 
-      function applyEnvelopeAppearance(c, SCRIPT_STACK, SANS_STACK, FONT_HREF) {
+      function envelopeFontStack(name, SERIF_STACK, SCRIPT_STACK, SANS_STACK, fallback) {
+        return SERIF_STACK[name] || SCRIPT_STACK[name] || SANS_STACK[name] || fallback;
+      }
+
+      function applyEnvelopeAppearance(c, SERIF_STACK, SCRIPT_STACK, SANS_STACK, FONT_HREF) {
         var root = document.documentElement;
         var envelope = document.querySelector(".envelope");
         var scale = Number(c.envelopeAnimSpeed);
@@ -6184,12 +6209,25 @@
 
         var envScript = c.envelopeFontScript || c.fontScript || "Allura";
         var envSans = c.envelopeFontSans || c.fontSans || "Source Sans 3";
-        root.style.setProperty("--env-font-script", SCRIPT_STACK[envScript] || SCRIPT_STACK.Allura);
-        root.style.setProperty("--env-font-sans", SANS_STACK[envSans] || SANS_STACK["Source Sans 3"]);
+        var envCard = c.envelopeFontCard || c.fontSerif || "Cormorant Garamond";
+        var envCardLabel = c.envelopeFontCardLabel || c.fontSans || "Source Sans 3";
+        var envHint = c.envelopeFontHint || c.fontSans || "Source Sans 3";
+        root.style.setProperty("--env-font-script", envelopeFontStack(envScript, SERIF_STACK, SCRIPT_STACK, SANS_STACK, SCRIPT_STACK.Allura));
+        root.style.setProperty("--env-font-sans", envelopeFontStack(envSans, SERIF_STACK, SCRIPT_STACK, SANS_STACK, SANS_STACK["Source Sans 3"]));
+        root.style.setProperty("--env-font-card", envelopeFontStack(envCard, SERIF_STACK, SCRIPT_STACK, SANS_STACK, SERIF_STACK["Cormorant Garamond"]));
+        root.style.setProperty("--env-font-card-label", envelopeFontStack(envCardLabel, SERIF_STACK, SCRIPT_STACK, SANS_STACK, SANS_STACK["Source Sans 3"]));
+        root.style.setProperty("--env-font-hint", envelopeFontStack(envHint, SERIF_STACK, SCRIPT_STACK, SANS_STACK, SANS_STACK["Source Sans 3"]));
+
+        var kicker = document.getElementById("envFlapKicker");
+        var cardText = document.getElementById("envCardText");
+        var hint = document.getElementById("envelopeHint");
+        if (kicker) kicker.textContent = String(c.envelopeKicker || "A love letter from").trim() || "A love letter from";
+        if (cardText) cardText.textContent = String(c.envelopeCardText || "You're Invited").trim() || "You're Invited";
+        if (hint) hint.textContent = String(c.envelopeHint || "Open").trim() || "Open";
 
         var link = document.getElementById("dynamicSiteFonts");
         if (link && link.href) {
-          var extra = [envScript, envSans].map(function (n) { return FONT_HREF[n]; }).filter(Boolean);
+          var extra = [envScript, envSans, envCard, envCardLabel, envHint].map(function (n) { return FONT_HREF[n]; }).filter(Boolean);
           extra.forEach(function (family) {
             if (link.href.indexOf(family) === -1) {
               link.href += "&family=" + family;

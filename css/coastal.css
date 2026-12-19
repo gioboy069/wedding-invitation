@@ -98,7 +98,7 @@ body {
 }
 
 .env-card-monogram {
-  font-family: var(--font-serif) !important;
+  font-family: var(--env-font-card, var(--font-serif)) !important;
   letter-spacing: 0.06em;
 }
 
@@ -430,8 +430,18 @@ header.hero,
     #e4c878 0deg 8deg,
     transparent 8deg 15deg
   );
-  -webkit-mask: radial-gradient(circle, transparent 61%, #000 62% 76%, transparent 77%);
-  mask: radial-gradient(circle, transparent 61%, #000 62% 76%, transparent 77%);
+  -webkit-mask: radial-gradient(
+    circle,
+    transparent calc(var(--lace-ring-inner, 64%) - 1%),
+    #000 var(--lace-ring-inner, 64%) var(--lace-ring-outer, 74%),
+    transparent calc(var(--lace-ring-outer, 74%) + 1%)
+  );
+  mask: radial-gradient(
+    circle,
+    transparent calc(var(--lace-ring-inner, 64%) - 1%),
+    #000 var(--lace-ring-inner, 64%) var(--lace-ring-outer, 74%),
+    transparent calc(var(--lace-ring-outer, 74%) + 1%)
+  );
   pointer-events: none;
   animation: lace-spin var(--lace-spin-duration, 60s) var(--lace-spin-timing, steps(60)) infinite;
 }

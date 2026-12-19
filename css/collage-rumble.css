@@ -187,11 +187,19 @@
 
 .envelope-intro .envelope-hint {
   color: #3a726c !important;
+  font-family: var(--env-font-hint, var(--font-sans)) !important;
   font-size: 0.68rem !important;
   font-weight: 500 !important;
   letter-spacing: 0.28em !important;
   opacity: 1 !important;
   text-shadow: none;
+}
+
+.envelope-intro.opening .envelope-hint,
+.envelope-intro.revealed .envelope-hint {
+  animation: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
 }
 
 .envelope-intro .envelope-hint::after {

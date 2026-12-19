@@ -1331,6 +1331,12 @@
                 </select>
               </div>
             </div>
+            <div class="photo-frame-label" style="margin-top:0.85rem"><span>Ticking border</span><span id="calendarRingWidthLabel">A little thinner</span></div>
+            <input type="range" id="calendarRingWidth" min="1" max="10" step="1" value="7" aria-label="Make the ticking calendar border thinner or thicker" />
+            <div id="calendarRingPreview" aria-hidden="true" style="width:92px;height:92px;margin:0.35rem auto 0.2rem;position:relative;display:grid;place-items:center">
+              <div id="calendarRingPreviewRing" style="position:absolute;inset:-6px;border-radius:50%;background:repeating-conic-gradient(from 4deg,#e4c878 0deg 8deg,transparent 8deg 15deg);-webkit-mask:radial-gradient(circle,transparent 63%,#000 64% 74%,transparent 75%);mask:radial-gradient(circle,transparent 63%,#000 64% 74%,transparent 75%)"></div>
+              <div style="width:78%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 42%,#6ba7a0 0 62%,#1e5a6e 100%)"></div>
+            </div>
             <p id="appearancePreview" style="font-size:0.9rem;margin:1rem 0 0;padding:0.85rem 1rem;border:1px solid rgba(30,90,110,0.15);border-radius:10px;background:rgba(255,252,246,0.8)">
               <span style="font-family:Georgia,serif" id="previewSerif">Heading sample</span>
               ·
@@ -1342,7 +1348,7 @@
 
           <div class="card">
             <h3>Envelope</h3>
-            <p class="lead" style="font-size:0.8rem;margin-bottom:1rem;">Control the intro envelope open speed, flap fonts, and paper look (solid, two-tone, or image).</p>
+            <p class="lead" style="font-size:0.8rem;margin-bottom:1rem;">Control the intro envelope open speed, every envelope font, the words on the envelope, and the paper look. The note under the envelope disappears as soon as the seal is tapped.</p>
             <label for="envelopeAnimSpeed">Open &amp; exit speed</label>
             <select id="envelopeAnimSpeed" name="envelopeAnimSpeed">
               <option value="0.65">Fast</option>
@@ -1350,6 +1356,12 @@
               <option value="1.35">Slow</option>
               <option value="1.75">Linger</option>
             </select>
+            <label for="envelopeKicker">Flap line</label>
+            <input id="envelopeKicker" name="envelopeKicker" maxlength="40" placeholder="A love letter from" />
+            <label for="envelopeCardText">Card line</label>
+            <input id="envelopeCardText" name="envelopeCardText" maxlength="40" placeholder="You're Invited" />
+            <label for="envelopeHint">Note under the envelope</label>
+            <input id="envelopeHint" name="envelopeHint" maxlength="40" placeholder="Open" />
             <div class="row-2">
               <div>
                 <label for="envelopeFontScript">Flap name font</label>
@@ -1362,6 +1374,18 @@
                   <option value="Parisienne">Parisienne</option>
                   <option value="Satisfy">Satisfy</option>
                   <option value="Alex Brush">Alex Brush</option>
+                  <option value="Cormorant Garamond">Cormorant Garamond</option>
+                  <option value="Playfair Display">Playfair Display</option>
+                  <option value="Libre Baskerville">Libre Baskerville</option>
+                  <option value="Lora">Lora</option>
+                  <option value="EB Garamond">EB Garamond</option>
+                  <option value="Cormorant Infant">Cormorant Infant</option>
+                  <option value="Source Sans 3">Source Sans 3</option>
+                  <option value="Montserrat">Montserrat</option>
+                  <option value="Josefin Sans">Josefin Sans</option>
+                  <option value="Nunito">Nunito</option>
+                  <option value="Raleway">Raleway</option>
+                  <option value="Poppins">Poppins</option>
                 </select>
               </div>
               <div>
@@ -1374,9 +1398,97 @@
                   <option value="Nunito">Nunito</option>
                   <option value="Raleway">Raleway</option>
                   <option value="Poppins">Poppins</option>
+                  <option value="Cormorant Garamond">Cormorant Garamond</option>
+                  <option value="Playfair Display">Playfair Display</option>
+                  <option value="Libre Baskerville">Libre Baskerville</option>
+                  <option value="Lora">Lora</option>
+                  <option value="EB Garamond">EB Garamond</option>
+                  <option value="Cormorant Infant">Cormorant Infant</option>
+                  <option value="Allura">Allura</option>
+                  <option value="Great Vibes">Great Vibes</option>
+                  <option value="Sacramento">Sacramento</option>
+                  <option value="Dancing Script">Dancing Script</option>
+                  <option value="Parisienne">Parisienne</option>
+                  <option value="Satisfy">Satisfy</option>
+                  <option value="Alex Brush">Alex Brush</option>
                 </select>
               </div>
             </div>
+            <div class="row-2">
+              <div>
+                <label for="envelopeFontCard">Card initials font</label>
+                <select id="envelopeFontCard" name="envelopeFontCard">
+                  <option value="">Same as site headings</option>
+                  <option value="Cormorant Garamond">Cormorant Garamond</option>
+                  <option value="Playfair Display">Playfair Display</option>
+                  <option value="Libre Baskerville">Libre Baskerville</option>
+                  <option value="Lora">Lora</option>
+                  <option value="EB Garamond">EB Garamond</option>
+                  <option value="Cormorant Infant">Cormorant Infant</option>
+                  <option value="Allura">Allura</option>
+                  <option value="Great Vibes">Great Vibes</option>
+                  <option value="Sacramento">Sacramento</option>
+                  <option value="Dancing Script">Dancing Script</option>
+                  <option value="Parisienne">Parisienne</option>
+                  <option value="Satisfy">Satisfy</option>
+                  <option value="Alex Brush">Alex Brush</option>
+                  <option value="Source Sans 3">Source Sans 3</option>
+                  <option value="Montserrat">Montserrat</option>
+                  <option value="Josefin Sans">Josefin Sans</option>
+                  <option value="Nunito">Nunito</option>
+                  <option value="Raleway">Raleway</option>
+                  <option value="Poppins">Poppins</option>
+                </select>
+              </div>
+              <div>
+                <label for="envelopeFontCardLabel">Card line font</label>
+                <select id="envelopeFontCardLabel" name="envelopeFontCardLabel">
+                  <option value="">Same as site sans</option>
+                  <option value="Source Sans 3">Source Sans 3</option>
+                  <option value="Montserrat">Montserrat</option>
+                  <option value="Josefin Sans">Josefin Sans</option>
+                  <option value="Nunito">Nunito</option>
+                  <option value="Raleway">Raleway</option>
+                  <option value="Poppins">Poppins</option>
+                  <option value="Cormorant Garamond">Cormorant Garamond</option>
+                  <option value="Playfair Display">Playfair Display</option>
+                  <option value="Libre Baskerville">Libre Baskerville</option>
+                  <option value="Lora">Lora</option>
+                  <option value="EB Garamond">EB Garamond</option>
+                  <option value="Cormorant Infant">Cormorant Infant</option>
+                  <option value="Allura">Allura</option>
+                  <option value="Great Vibes">Great Vibes</option>
+                  <option value="Sacramento">Sacramento</option>
+                  <option value="Dancing Script">Dancing Script</option>
+                  <option value="Parisienne">Parisienne</option>
+                  <option value="Satisfy">Satisfy</option>
+                  <option value="Alex Brush">Alex Brush</option>
+                </select>
+              </div>
+            </div>
+            <label for="envelopeFontHint">Note font</label>
+            <select id="envelopeFontHint" name="envelopeFontHint">
+              <option value="">Same as site sans</option>
+              <option value="Source Sans 3">Source Sans 3</option>
+              <option value="Montserrat">Montserrat</option>
+              <option value="Josefin Sans">Josefin Sans</option>
+              <option value="Nunito">Nunito</option>
+              <option value="Raleway">Raleway</option>
+              <option value="Poppins">Poppins</option>
+              <option value="Cormorant Garamond">Cormorant Garamond</option>
+              <option value="Playfair Display">Playfair Display</option>
+              <option value="Libre Baskerville">Libre Baskerville</option>
+              <option value="Lora">Lora</option>
+              <option value="EB Garamond">EB Garamond</option>
+              <option value="Cormorant Infant">Cormorant Infant</option>
+              <option value="Allura">Allura</option>
+              <option value="Great Vibes">Great Vibes</option>
+              <option value="Sacramento">Sacramento</option>
+              <option value="Dancing Script">Dancing Script</option>
+              <option value="Parisienne">Parisienne</option>
+              <option value="Satisfy">Satisfy</option>
+              <option value="Alex Brush">Alex Brush</option>
+            </select>
             <label for="envelopeColorMode">Paper style</label>
             <select id="envelopeColorMode" name="envelopeColorMode">
               <option value="solid">Single color</option>
@@ -1404,12 +1516,13 @@
             </div>
             <label for="envelopeInk" style="margin-top:0.65rem">Flap text ink</label>
             <input type="color" id="envelopeInk" name="envelopeInk" value="#2c5853" />
-            <div id="envelopePreview" aria-hidden="true" style="margin-top:1rem;height:92px;border-radius:10px;border:1px solid rgba(30,90,110,0.14);position:relative;overflow:hidden">
+            <div id="envelopePreview" aria-hidden="true" style="margin-top:1rem;height:118px;border-radius:10px;border:1px solid rgba(30,90,110,0.14);position:relative;overflow:hidden">
               <div id="envelopePreviewPaper" style="position:absolute;inset:0;background:#93c4bc"></div>
               <div style="position:absolute;left:50%;top:18%;transform:translateX(-50%);text-align:center;z-index:1">
                 <div id="envelopePreviewKicker" style="font-size:0.55rem;letter-spacing:0.22em;text-transform:uppercase;color:#2c5853">A love letter from</div>
                 <div id="envelopePreviewNames" style="font-size:1.35rem;color:#2c5853;line-height:1.1">Gio &amp; Augiela</div>
               </div>
+              <div id="envelopePreviewHint" style="position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:0.55rem;letter-spacing:0.22em;text-transform:uppercase;color:rgba(13,43,69,0.55)">Open</div>
             </div>
           </div>
 
@@ -2325,7 +2438,7 @@
       bindPhotoFrames();
 
       function fillContentForm() {
-        ["groom","bride","location","heroPre","heroPhoto","heroCaption","heroCaptionSub","rsvpDeadline","storyTitle","storySubtitle","attireSummary","footerQuote","weddingDayTitle","weddingDaySubtitle","entourageTitle","entourageSubtitle","principalSponsorsTitle","fontSerif","fontScript","fontSans","calendarSpinMode","calendarSpinSeconds","envelopeAnimSpeed","envelopeFontScript","envelopeFontSans","envelopeColorMode","envelopeColor","envelopeColorAlt","envelopeInk","envelopeImage"]
+        ["groom","bride","location","heroPre","heroPhoto","heroCaption","heroCaptionSub","rsvpDeadline","storyTitle","storySubtitle","attireSummary","footerQuote","weddingDayTitle","weddingDaySubtitle","entourageTitle","entourageSubtitle","principalSponsorsTitle","fontSerif","fontScript","fontSans","calendarSpinMode","calendarSpinSeconds","envelopeAnimSpeed","envelopeFontScript","envelopeFontSans","envelopeFontCard","envelopeFontCardLabel","envelopeFontHint","envelopeKicker","envelopeCardText","envelopeHint","envelopeColorMode","envelopeColor","envelopeColorAlt","envelopeInk","envelopeImage"]
           .forEach((k) => {
             const el = document.getElementById(k);
             if (el) el.value = content[k] ?? el.value ?? "";
@@ -2335,6 +2448,9 @@
         if (!content.fontSans) document.getElementById("fontSans").value = "Source Sans 3";
         if (!content.calendarSpinMode) document.getElementById("calendarSpinMode").value = "tick";
         if (!content.calendarSpinSeconds) document.getElementById("calendarSpinSeconds").value = "60";
+        const ringWidth = Number(content.calendarRingWidth);
+        document.getElementById("calendarRingWidth").value = String(Number.isFinite(ringWidth) ? Math.max(1, Math.min(10, Math.round(ringWidth))) : 7);
+        syncCalendarRingAdmin();
         if (!document.getElementById("heroPhoto").value) document.getElementById("heroPhoto").value = "img/couple/opening-portrait.webp";
         const heroScale = Number(content.heroPhotoScale);
         document.getElementById("heroPhotoScale").value = String(Number.isFinite(heroScale) ? Math.max(70, Math.min(145, heroScale)) : 100);
@@ -2348,6 +2464,10 @@
         if (!content.envelopeColor) document.getElementById("envelopeColor").value = "#93c4bc";
         if (!content.envelopeColorAlt) document.getElementById("envelopeColorAlt").value = "#6ba7a0";
         if (!content.envelopeInk) document.getElementById("envelopeInk").value = "#2c5853";
+        if (!document.getElementById("envelopeKicker").value) document.getElementById("envelopeKicker").value = "A love letter from";
+        if (!document.getElementById("envelopeCardText").value) document.getElementById("envelopeCardText").value = "You're Invited";
+        if (!document.getElementById("envelopeHint").value) document.getElementById("envelopeHint").value = "Open";
+        syncEnvelopeAdminUI();
         document.getElementById("weddingDate").value = content.weddingDate || "";
         document.getElementById("weddingDateDisplay").value = content.weddingDateDisplay || "";
         document.getElementById("weddingDateTime").value = toDatetimeLocalValue(content.weddingDate);
@@ -2471,9 +2591,10 @@
       function collectContent() {
         syncWeddingFieldsFromPicker();
         const data = { ...content };
-        ["groom","bride","weddingDate","weddingDateDisplay","location","heroPre","heroPhoto","heroCaption","heroCaptionSub","rsvpDeadline","storyTitle","storySubtitle","attireSummary","footerQuote","weddingDayTitle","weddingDaySubtitle","entourageTitle","entourageSubtitle","principalSponsorsTitle","fontSerif","fontScript","fontSans","calendarSpinMode","envelopeFontScript","envelopeFontSans","envelopeColorMode","envelopeColor","envelopeColorAlt","envelopeInk","envelopeImage"]
+        ["groom","bride","weddingDate","weddingDateDisplay","location","heroPre","heroPhoto","heroCaption","heroCaptionSub","rsvpDeadline","storyTitle","storySubtitle","attireSummary","footerQuote","weddingDayTitle","weddingDaySubtitle","entourageTitle","entourageSubtitle","principalSponsorsTitle","fontSerif","fontScript","fontSans","calendarSpinMode","envelopeFontScript","envelopeFontSans","envelopeFontCard","envelopeFontCardLabel","envelopeFontHint","envelopeKicker","envelopeCardText","envelopeHint","envelopeColorMode","envelopeColor","envelopeColorAlt","envelopeInk","envelopeImage"]
           .forEach((k) => { data[k] = document.getElementById(k).value; });
         data.calendarSpinSeconds = Number(document.getElementById("calendarSpinSeconds").value) || 60;
+        data.calendarRingWidth = Math.max(1, Math.min(10, Math.round(Number(document.getElementById("calendarRingWidth").value) || 7)));
         data.envelopeAnimSpeed = Number(document.getElementById("envelopeAnimSpeed").value) || 1;
         data.heroPhotoScale = Math.max(70, Math.min(145, Number(document.getElementById("heroPhotoScale").value) || 100));
         data.heroCaption = String(document.getElementById("heroCaption").value || "").trim().slice(0, 80);
@@ -2715,10 +2836,24 @@
           script,
           sans
         );
+        const hintFont = document.getElementById("envelopeFontHint").value || document.getElementById("fontSans").value || "Source Sans 3";
+        const kickerText = String(document.getElementById("envelopeKicker").value || "").trim() || "A love letter from";
+        const hintText = String(document.getElementById("envelopeHint").value || "").trim() || "Open";
+        loadAppearancePreviewFonts(
+          document.getElementById("fontSerif").value || "Cormorant Garamond",
+          script,
+          hintFont
+        );
+        document.getElementById("envelopePreviewKicker").textContent = kickerText;
         document.getElementById("envelopePreviewKicker").style.fontFamily = '"' + sans + '", system-ui, sans-serif';
         document.getElementById("envelopePreviewKicker").style.color = ink;
         document.getElementById("envelopePreviewNames").style.fontFamily = '"' + script + '", cursive';
         document.getElementById("envelopePreviewNames").style.color = ink;
+        const hintPreview = document.getElementById("envelopePreviewHint");
+        if (hintPreview) {
+          hintPreview.textContent = hintText;
+          hintPreview.style.fontFamily = '"' + hintFont + '", system-ui, sans-serif';
+        }
         if (mode === "twoTone") {
           paper.style.background = "linear-gradient(145deg, " + color + " 0%, " + colorAlt + " 100%)";
         } else if (mode === "image" && image) {
@@ -2728,7 +2863,7 @@
         }
       }
 
-      ["envelopeColorMode", "envelopeColor", "envelopeColorAlt", "envelopeInk", "envelopeImage", "envelopeFontScript", "envelopeFontSans", "fontScript", "fontSans"].forEach((id) => {
+      ["envelopeColorMode", "envelopeColor", "envelopeColorAlt", "envelopeInk", "envelopeImage", "envelopeFontScript", "envelopeFontSans", "envelopeFontCard", "envelopeFontCardLabel", "envelopeFontHint", "envelopeKicker", "envelopeCardText", "envelopeHint", "fontScript", "fontSans", "fontSerif"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.addEventListener("input", syncEnvelopeAdminUI);
         if (el) el.addEventListener("change", syncEnvelopeAdminUI);
@@ -2746,6 +2881,37 @@
         if (input.startsWith("img/")) return "/" + input;
         return input;
       }
+
+      function laceRingStops(width) {
+        const n = Math.max(1, Math.min(10, Math.round(Number(width) || 7)));
+        const band = 2 + (n - 1) * (12 / 9);
+        return { width: n, inner: 69 - band / 2, outer: 69 + band / 2 };
+      }
+
+      function calendarRingWords(value) {
+        const n = Number(value) || 7;
+        if (n <= 2) return "Hairline";
+        if (n <= 4) return "Thin";
+        if (n <= 7) return "A little thinner";
+        if (n <= 9) return "Medium";
+        return "Original";
+      }
+
+      function syncCalendarRingAdmin() {
+        const slider = document.getElementById("calendarRingWidth");
+        const label = document.getElementById("calendarRingWidthLabel");
+        const ring = document.getElementById("calendarRingPreviewRing");
+        if (!slider) return;
+        const stops = laceRingStops(slider.value);
+        if (label) label.textContent = calendarRingWords(stops.width);
+        if (ring) {
+          const mask = "radial-gradient(circle, transparent " + (stops.inner - 1) + "%, #000 " + stops.inner + "% " + stops.outer + "%, transparent " + (stops.outer + 1) + "%)";
+          ring.style.webkitMask = mask;
+          ring.style.mask = mask;
+        }
+      }
+
+      document.getElementById("calendarRingWidth")?.addEventListener("input", syncCalendarRingAdmin);
 
       function heroScaleWords(value) {
         const n = Number(value) || 100;
