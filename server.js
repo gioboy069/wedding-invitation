@@ -338,6 +338,48 @@ function applyBackupBundle(bundle) {
   };
 }
 
+function seedDefaultBackup() {
+  const path = join(DATA_DIR, "default-wedding-backup.json");
+  if (!existsSync(path)) return;
+  let raw;
+  try {
+    raw = JSON.parse(readFileSync(path, "utf8"));
+  } catch (err) {
+    console.error("The starter backup could not be read", err.message);
+    return;
+  }
+  let bundle;
+  try {
+    bundle = assertBackupBundle(raw);
+  } catch (err) {
+    console.error("The starter backup could not be used", err.message);
+    return;
+  }
+  const files = {
+    "content.json": bundle.content,
+    "gallery.json": bundle.gallery,
+    "guests.json": bundle.guests,
+    "rsvps.json": bundle.rsvps,
+    "guest-album.json": bundle.guestAlbum,
+  };
+  let seeded = false;
+  for (const [name, data] of Object.entries(files)) {
+    const dest = join(DATA_DIR, name);
+    if (existsSync(dest)) continue;
+    const tmp = `${dest}.tmp`;
+    writeFileSync(tmp, JSON.stringify(data, null, 2));
+    renameSync(tmp, dest);
+    seeded = true;
+    console.log("Started", name, "from the starter backup");
+  }
+  if (seeded && !readLiveStamp() && bundle.savedAt) writeLiveStamp(bundle.savedAt);
+  if (raw.drive) {
+    try { driveAlbum.rememberFolders(raw.drive); } catch (err) {
+      console.error("Could not keep the starter Drive folders", err.message);
+    }
+  }
+}
+
 function createToken() {
   return randomBytes(32).toString("hex");
 }
@@ -2944,6 +2986,7 @@ function shutDownAfterBackup() {
 process.once("SIGTERM", shutDownAfterBackup);
 process.once("SIGINT", shutDownAfterBackup);
 
+seedDefaultBackup();
 restoreWeddingRecords().finally(() => {
   app.listen(PORT, HOST, () => {
     console.log(`Wedding invitation server running at http://${HOST}:${PORT}`);

@@ -3,6 +3,9 @@ dist/
 .DS_Store
 uploads/*
 !uploads/.gitkeep
+!uploads/photo-1797645120117-ad01c513.jpg
+!uploads/photo-1797645247019-cdce01db.jpg
+!uploads/photo-1797646480338-3f8973e9.jpg
 data/rsvps.json
 .env
 data/sessions.json
