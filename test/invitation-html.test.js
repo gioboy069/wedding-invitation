@@ -18,6 +18,11 @@ test("the invitation HTML carries the saved story and reply date", () => {
   assert.match(html, /id="weddingDaySubtitle" hidden/);
   assert.match(html, /img\/story\/2025-the-proposal\.mp4/);
   assert.match(html, /<video[^>]+playsinline/);
+  assert.match(html, /<video[^>]+autoplay/);
+  assert.match(html, /<video[^>]+muted/);
+  assert.match(html, /<video[^>]+loop/);
+  assert.match(html, /webkit-playsinline/);
+  assert.match(html, /type="video\/mp4"/);
 });
 
 test("a story GIF is served as a phone clip", () => {

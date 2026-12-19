@@ -185,6 +185,9 @@
     if (id === "attire" && window.WeddingUI && window.WeddingUI.setAttireExpanded) {
       window.WeddingUI.setAttireExpanded(true, false);
     }
+    if ((id === "story" || id === "storyDetails") && window.WeddingUI && window.WeddingUI.setStoryExpanded) {
+      window.WeddingUI.setStoryExpanded(true, false);
+    }
     var el = document.getElementById(id);
     if (!el) return false;
 

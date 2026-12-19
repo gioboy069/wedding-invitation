@@ -2265,7 +2265,7 @@
             <textarea data-field="text">${escapeHtml(t.text || "")}</textarea>
             <div data-story-preview style="margin:0.15rem 0 0.75rem;background:linear-gradient(145deg,rgba(183,212,230,0.28),rgba(220,200,170,0.22));padding:0.35rem;display:${t.photo ? "inline-block" : "none"}">
               <img data-story-preview-img src="${escapeAttr(t.photo && !/\.(gif|mp4)(?:[?#]|$)/i.test(t.photo) ? heroPhotoPreviewUrl(t.photo) : "")}" alt="" style="max-width:160px;max-height:160px;object-fit:cover;display:block;border:1px solid rgba(30,90,110,0.15)" onerror="this.style.display='none'" />
-              <video data-story-preview-video muted loop playsinline autoplay preload="metadata" style="max-width:160px;max-height:160px;object-fit:cover;display:none;border:1px solid rgba(30,90,110,0.15)"></video>
+              <video data-story-preview-video muted loop playsinline webkit-playsinline autoplay preload="auto" style="max-width:160px;max-height:160px;object-fit:cover;display:none;border:1px solid rgba(30,90,110,0.15)"></video>
             </div>
             <button type="button" class="btn btn-primary story-photo-upload" data-upload-timeline>Upload photo</button>
             <input type="file" data-story-file accept="image/jpeg,image/png,image/webp,image/gif" />
@@ -3140,6 +3140,10 @@
           img.style.display = "none";
           img.removeAttribute("src");
           video.style.display = "block";
+          video.muted = true;
+          video.playsInline = true;
+          video.setAttribute("playsinline", "");
+          video.setAttribute("webkit-playsinline", "");
           video.src = storyPreviewSrc(photo);
           video.play().catch(() => {});
           return;
