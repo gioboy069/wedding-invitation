@@ -1276,7 +1276,7 @@
 
           <div class="card">
             <h3>Opening photo</h3>
-            <p class="lead" style="font-size:0.8rem;margin-bottom:1rem;">This is the polaroid under your names. Upload a new photo, or paste a Google Drive link (Anyone with the link). The words sit on the photo. The slider makes that polaroid smaller or larger. Save Details when it looks right. A Drive link stays after a restart. A file uploaded here can disappear if the server restarts.</p>
+            <p class="lead" style="font-size:0.8rem;margin-bottom:1rem;">This is the polaroid under your names. Upload a new photo, or paste a Google Drive link (Anyone with the link). The words sit on the photo. The slider makes that polaroid smaller or larger. Save Details when it looks right. A Drive link stays after a restart. A file uploaded here is also copied to Google Drive when Drive is connected, and the site puts it back if a restart clears the disk.</p>
             <div class="hero-admin-frame" id="heroAdminFrame">
               <img id="heroPhotoPreview" alt="Opening photo preview" src="/img/couple/opening-portrait.webp" />
               <p class="hero-admin-words" id="heroPhotoPreviewWords"></p>
@@ -1551,7 +1551,7 @@
             <input id="storyTitle" name="storyTitle" />
             <label for="storySubtitle">Subtitle</label>
             <textarea id="storySubtitle" name="storySubtitle"></textarea>
-            <p class="lead" style="font-size:0.8rem;margin-bottom:0.75rem;">Each year has an <strong>Upload photo</strong> button under its words. Use that, or paste a Google Drive link in the box below it. Then press Save Details. A Drive link stays after a restart. A file uploaded here can disappear if the server restarts.</p>
+            <p class="lead" style="font-size:0.8rem;margin-bottom:0.75rem;">Each year has an <strong>Upload photo</strong> button under its words. Use that, or paste a Google Drive link in the box below it. Then press Save Details. A Drive link stays after a restart. A file uploaded here is also copied to Google Drive when Drive is connected, and the site puts it back if a restart clears the disk.</p>
             <div id="timelineFields"></div>
             <button type="button" class="btn btn-ghost" id="addTimeline">Add timeline entry</button>
           </div>
@@ -1681,13 +1681,13 @@
           <form id="localFolderForm" style="margin-top:1.25rem">
             <label for="localFolder">Folder on this computer</label>
             <input type="file" id="localFolder" webkitdirectory directory multiple required />
-            <p class="lead" id="localFolderProgress">Up to 40 photos or videos at a time. These files live on the site and can disappear when Render restarts, so a Drive folder is the one to keep.</p>
+            <p class="lead" id="localFolderProgress">Up to 40 photos or videos at a time. When Google Drive is connected, each file is also copied there and comes back if a restart clears the site.</p>
             <button type="submit" class="btn btn-ghost" id="localFolderSubmit">Import computer folder</button>
           </form>
         </div>
 
         <div class="upload-zone">
-          <p style="font-size:0.8rem;color:var(--text-soft);margin-bottom:1rem">File upload is temporary on Render Free and may be deleted on redeploy. Prefer Google Drive links above. Short videos up to about 48&nbsp;MB (MP4 / WebM / MOV).</p>
+          <p style="font-size:0.8rem;color:var(--text-soft);margin-bottom:1rem">When Google Drive is connected, an uploaded file is copied there and comes back if a restart clears the site. Short videos up to about 48&nbsp;MB (MP4 / WebM / MOV).</p>
           <form id="uploadForm">
             <label for="photoFile">Choose photo or short video</label>
             <input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" required />
@@ -1940,6 +1940,11 @@
         toastEl.classList.toggle("error", !!isError);
         toastEl.classList.add("show");
         setTimeout(() => toastEl.classList.remove("show"), 2800);
+      }
+
+      function keptUploadToast(kept, savedText) {
+        if (kept) return savedText;
+        return savedText + " Connect Google Drive so this file stays after a restart.";
       }
 
       async function api(path, options = {}) {
@@ -3011,7 +3016,7 @@
           const res = await api("/api/admin/upload", { method: "POST", body: fd });
           document.getElementById("heroPhoto").value = res.src;
           syncHeroPhotoAdmin();
-          toast("Photo uploaded. Save Details to put it on the invitation.");
+          toast(keptUploadToast(res.kept, "Photo uploaded. Save Details to put it on the invitation."));
         } catch (ex) {
           toast(ex.message, true);
         }
@@ -3029,7 +3034,7 @@
           const res = await api("/api/admin/upload", { method: "POST", body: fd });
           document.getElementById("envelopeImage").value = res.src;
           syncEnvelopeAdminUI();
-          toast("Texture uploaded — save details to apply");
+          toast(keptUploadToast(res.kept, "Texture uploaded — save details to apply"));
         } catch (ex) {
           toast(ex.message, true);
         }
@@ -3133,7 +3138,7 @@
           const photoInput = row.querySelector('[data-field="photo"]');
           if (photoInput) photoInput.value = res.src;
           paintStoryPreview(row, res.src);
-          toast(year ? "Photo uploaded for " + year + ". Save Details to put it on the story." : "Photo uploaded. Save Details to put it on the story.");
+          toast(keptUploadToast(res.kept, year ? "Photo uploaded for " + year + ". Save Details to put it on the story." : "Photo uploaded. Save Details to put it on the story."));
         } catch (ex) {
           toast(ex.message, true);
         } finally {
@@ -3346,7 +3351,7 @@
           toast(`Imported ${done} from this computer${extra.length ? `. ${extra.join(". ")}.` : "."}`);
         } finally {
           button.disabled = false;
-          progress.textContent = "Up to 40 photos or videos at a time. These files live on the site and can disappear when Render restarts, so a Drive folder is the one to keep.";
+          progress.textContent = "Up to 40 photos or videos at a time. When Google Drive is connected, each file is also copied there and comes back if a restart clears the site.";
         }
       });
 
@@ -3360,11 +3365,11 @@
         const mediaType = document.getElementById("uploadMediaType").value;
         if (mediaType && mediaType !== "auto") fd.append("type", mediaType);
         try {
-          await api("/api/admin/gallery", { method: "POST", body: fd });
+          const uploaded = await api("/api/admin/gallery", { method: "POST", body: fd });
           document.getElementById("uploadForm").reset();
           gallery = await api("/api/gallery");
           renderGalleryAdmin();
-          toast("File uploaded (temporary on Render Free)");
+          toast(keptUploadToast(uploaded.kept, "File uploaded."));
         } catch (ex) {
           toast(ex.message, true);
         }

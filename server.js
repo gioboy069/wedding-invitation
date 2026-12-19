@@ -11,6 +11,7 @@ import { join, dirname, extname, basename, resolve } from "path";
 import { fileURLToPath } from "url";
 import QRCode from "qrcode";
 import { createDriveAlbum, driveFolderId } from "./lib/drive-album.js";
+import { createKeptUploadStore, readUploadRecords, safeKeptUploadName } from "./lib/kept-uploads.js";
 import {
   normalizeGuestName,
   trimNamePart,
@@ -643,6 +644,18 @@ app.get(["/download", "/download.zip"], (_req, res) => {
   const zipPath = join(ROOT, "augiela-gio-wedding-invitation.zip");
   if (!existsSync(zipPath)) return res.status(404).send("ZIP not found");
   res.download(zipPath, "augiela-gio-wedding-invitation.zip");
+});
+
+app.use("/uploads", async (req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") return next();
+  const name = safeKeptUploadName(req.path);
+  if (!name) return next();
+  try {
+    await keptUploads.restoreFile(name);
+  } catch (err) {
+    console.error("Upload restore failed:", err.detail || err.message);
+  }
+  next();
 });
 
 app.use("/uploads", express.static(UPLOAD_DIR, {
@@ -1682,9 +1695,10 @@ app.put("/api/admin/album-look", requireAdmin, (req, res) => {
 });
 
 // Generic image upload (envelope texture, etc.) — does not add to gallery
-app.post("/api/admin/upload", requireAdmin, upload.single("file"), (req, res) => {
+app.post("/api/admin/upload", requireAdmin, upload.single("file"), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "No file uploaded" });
-  res.json({ src: `/uploads/${req.file.filename}` });
+  const kept = await keptUploads.keepFile(req.file);
+  res.json({ src: `/uploads/${req.file.filename}`, kept });
 });
 
 // ── Admin gallery ──
@@ -1776,6 +1790,7 @@ function rewriteDriveUrlsInContent(content) {
 }
 
 const driveAlbum = createDriveAlbum({ dataDir: DATA_DIR, publicBaseUrl });
+const keptUploads = createKeptUploadStore({ uploadDir: UPLOAD_DIR, drive: driveAlbum });
 
 function driveIdFromSrc(src) {
   const match = String(src || "").match(/\/api\/media\/drive\/([a-zA-Z0-9_-]+)/i);
@@ -2079,7 +2094,8 @@ app.post("/api/admin/gallery", requireAdmin, (req, res, next) => {
   };
   gallery.unshift(item);
   writeJson("gallery.json", gallery);
-  res.status(201).json(item);
+  const kept = await keptUploads.keepFile(req.file);
+  res.status(201).json({ ...item, kept });
 });
 
 app.post("/api/admin/gallery/url", requireAdmin, (req, res) => {
@@ -2935,6 +2951,7 @@ app.get("/api/admin/drive/callback", async (req, res) => {
     let total = 0;
     try {
       await restoreWeddingRecords();
+      await keptUploads.syncUploads(readUploadRecords(DATA_DIR));
       const sync = await syncGuestAlbumFromDrive();
       added = sync.added || 0;
       total = sync.total || 0;
@@ -3049,6 +3066,11 @@ async function restoreWeddingRecords() {
     } catch (err) {
       console.error("Guest album sync after restore failed:", err.detail || err.message);
     }
+    try {
+      await keptUploads.syncUploads(readUploadRecords(DATA_DIR));
+    } catch (err) {
+      console.error("Upload sync after restore failed:", err.detail || err.message);
+    }
     await scheduleRecordBackup();
   })();
   await Promise.race([work, new Promise((resolve) => setTimeout(resolve, 20000))]);
@@ -3071,5 +3093,8 @@ restoreWeddingRecords().finally(() => {
     console.log(`Wedding invitation server running at http://${HOST}:${PORT}`);
     console.log(`Local preview: http://127.0.0.1:${PORT}`);
     console.log(`Admin dashboard: http://127.0.0.1:${PORT}/admin/`);
+  });
+  keptUploads.syncUploads(readUploadRecords(DATA_DIR)).catch((err) => {
+    console.error("Upload sync failed:", err.detail || err.message);
   });
 });

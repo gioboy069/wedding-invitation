@@ -22,7 +22,7 @@ npm run dev
 
 The start command keeps Node’s memory small enough for Render’s 512 MB plan. Photos are resized before they are stored, videos are prepared one at a time on a single thread, and album downloads are streamed instead of loaded all at once.
 
-Each RSVP is copied to a `rsvps.json` file in the Google Drive folder “Wedding records” as soon as it is saved, along with a full site backup. A restart that empties the disk loads those files back before the site opens. The Drive connection itself lives on that disk, so in Render add `GOOGLE_REFRESH_TOKEN` (Admin → Guest album → Copy restart key) and keep `ADMIN_PASSWORD` set there too. After that, a restart signs in to Drive on its own and brings the RSVPs back.
+Each RSVP is copied to a `rsvps.json` file in the Google Drive folder “Wedding records” as soon as it is saved, along with a full site backup. A restart that empties the disk loads those files back before the site opens. Photos and GIFs uploaded from Admin are copied to the Google Drive folder “Wedding uploads” when Drive is connected, and a missing file is put back from that folder. The Drive connection itself lives on that disk, so in Render add `GOOGLE_REFRESH_TOKEN` (Admin → Guest album → Copy restart key) and keep `ADMIN_PASSWORD` set there too. After that, a restart signs in to Drive on its own and brings the RSVPs and uploaded photos back.
 
 ### Admin login
 
@@ -38,7 +38,7 @@ ADMIN_PASSWORD='your-secure-password' npm run dev
 
 The prenup gallery lives on the home page as a sideways-scrolling strip of photos and short videos. Manage it in **Admin → Gallery** (upload, caption, type, update, delete).
 
-On Render Free, uploaded files can disappear. Prefer Google Drive links:
+On Render Free, a file that lives only on the server disk can disappear. When Google Drive is connected, a computer upload is copied to the “Wedding uploads” folder and restored if the disk is cleared. A Drive link still works too:
 
 1. Upload a photo or short video to Google Drive
 2. Share → **Anyone with the link**
@@ -77,7 +77,7 @@ Same Drive method works for **Admin → Details → timeline years**:
 3. For each year (2018, 2020, …), paste the Drive link into **Photo (Google Drive link or image URL)**
 4. Click **Save Details**
 
-The server converts Drive share links to viewable image URLs automatically.
+The server converts Drive share links to viewable image URLs automatically. An uploaded GIF or photo is kept in Google Drive when Drive is connected, so a restart can put that file back.
 
 ## Attire photos (Google Drive)
 
@@ -122,7 +122,7 @@ RSVP_EMAIL='your@email.com' npm run dev
 - `data/content.json` — editable invitation content
 - `data/gallery.json` — gallery metadata
 - `data/rsvps.json` — guest responses (created as guests RSVP)
-- `uploads/` — photos uploaded from the admin dashboard
+- `uploads/` — photos uploaded from the admin dashboard. When Google Drive is connected, those files are also kept in the Drive folder “Wedding uploads”.
 
 ## Tech
 
